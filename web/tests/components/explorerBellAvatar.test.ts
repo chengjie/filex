@@ -340,6 +340,28 @@ describe('the explorer’s own transport', () => {
 });
 
 describe('the avatar', () => {
+  it('anchors the sidebar menu above its bottom edge for mouse and keyboard', async () => {
+    const w = mount(AccountMenu, {
+      props: { sidePanel: true, actions: [{ key: 'user-settings', label: 'Settings' }], locale: 'en', fallbackLabel: 'Account' },
+      attachTo: document.body,
+    });
+    const button = w.get('[data-testid="explore-account"]');
+    vi.spyOn(button.element, 'getBoundingClientRect').mockReturnValue({ left: 6, right: 56, bottom: 700 } as DOMRect);
+    await button.trigger('click');
+    await flushPromises();
+    let menu = document.body.querySelector<HTMLElement>('[data-testid="explore-account-menu"]')!;
+    expect(menu.style.top).toBe('');
+    expect(menu.style.left).toBe('62px');
+    expect(menu.style.bottom).not.toBe('');
+    await button.trigger('click');
+    await flushPromises();
+    await button.trigger('keydown', { key: 'ArrowDown' });
+    await flushPromises();
+    menu = document.body.querySelector<HTMLElement>('[data-testid="explore-account-menu"]')!;
+    expect(menu.style.left).toBe('62px');
+    expect(menu.style.bottom).not.toBe('');
+  });
+
   it('draws the person from props — no auth store — with the version at its foot', async () => {
     const w = mount(AccountMenu, {
       props: {

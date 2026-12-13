@@ -16,9 +16,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { resolveLocale } from '@brftech/filex-core';
 
 import {
   PreviewModal,
+  previewModeForExt,
+  sameRowPath,
   followOpenWithChoices,
   isExternalUsable,
   isOfficeHandler,
@@ -45,6 +48,11 @@ import { getServerRoot } from '@/api/runtimeConfig';
 import { appUserName, explorerAuth } from '@/lib/explorerConfig';
 import { useAuthStore } from '@/stores/auth';
 
+// A host may reuse the same viewer as an overlay without changing its route.
+const props = defineProps<{ overlayPath?: string }>();
+const emit = defineEmits<{ (e: 'close'): void }>();
+const overlay = computed(() => props.overlayPath !== undefined);
+const savedOverlayPath = ref('');
 const { locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -152,7 +160,7 @@ async function loadAppViews(): Promise<void> {
     appsLoaded.value = true;
   }
 }
-const appChoice = computed(() => (typeof route.query.app === 'string' && route.query.app ? route.query.app : null));
+const appChoice = computed(() => (!overlay.value && typeof route.query.app === 'string' && route.query.app ? route.query.app : null));
 // The explorer's rule (lib/appViewer): the tab's `app=` when that handler is
 // on for the kind, else the person's "always open with" choice, else the
 // first the administrator left on. 0.51 - ONLYOFFICE is one of them for a
@@ -179,7 +187,7 @@ const stopFollowingOpenWith = followOpenWithChoices();
 onBeforeUnmount(stopFollowingOpenWith);
 
 const node = computed<FileNode | null>(() => {
-  const rawPath = route.query.path;
+  const rawPath = overlay.value ? savedOverlayPath.value || props.overlayPath : route.query.path;
   if (typeof rawPath !== 'string' || !rawPath) return null;
   const idx = rawPath.indexOf('://');
   const adapter = idx >= 0 ? rawPath.slice(0, idx) : '';
@@ -200,9 +208,16 @@ const node = computed<FileNode | null>(() => {
   } as unknown as FileNode;
 });
 
-const mode = computed<'edit' | 'view'>(() =>
-  route.query.mode === 'view' ? 'view' : 'edit',
-);
+const mode = computed<'edit' | 'view'>(() => {
+  if (!overlay.value) return route.query.mode === 'view' ? 'view' : 'edit';
+  const file = overlayNode.value;
+  // A listed ungated row keeps the original RBAC-off semantics. If the
+  // parent could not be listed, a direct file grant still permits preview.
+  if (!file || file.read_only || file.perm === 'viewer' || file.perm === 'none') return 'view';
+  if (appViewer.value) return 'edit';
+  if (inOffice.value) return 'view';
+  return previewModeForExt(file.extension ?? '');
+});
 
 /**
  * `type=` when it says something the name does not (#56). The viewer builds
@@ -212,13 +227,44 @@ const mode = computed<'edit' | 'view'>(() =>
  * nothing.
  */
 const openAs = computed<string | null>(() => {
-  const ty = route.query.type;
+  const ty = overlay.value ? null : route.query.type;
   if (typeof ty !== 'string' || !ty || !node.value) return null;
   const want = ty.toLowerCase();
   return want === node.value.extension ? null : want;
 });
 
 const open = ref(true);
+const overlayNode = ref<FileNode | null>(null);
+const overlayReady = ref(!overlay.value);
+let overlayGeneration = 0;
+async function loadOverlayNode() {
+  const generation = ++overlayGeneration;
+  if (!overlay.value || !node.value) return;
+  const path = node.value.path;
+  try {
+    const at = path.indexOf('://');
+    const cut = path.lastIndexOf('/');
+    const parent = cut > at + 2 ? path.slice(0, cut) : path.slice(0, at + 3);
+    const res = await fileApi.index(parent);
+    const found = res.files.find(f => sameRowPath(f.path, path));
+    if (generation !== overlayGeneration) return;
+    if (found) overlayNode.value = { ...found, read_only: found.read_only || res.read_only, perm: found.perm ?? res.perm };
+  } catch { /* A single-file grant need not allow listing its parent. Preview stays read-only. */ }
+  finally { if (generation === overlayGeneration) overlayReady.value = true; }
+}
+
+// Keep the overlay host mounted like FileExplorer: capabilities and app rules
+// are prepared on page entry. File permissions are still read on EVERY open;
+// stale directory responses may never replace the current file's permissions.
+watch(() => props.overlayPath, () => {
+  if (!overlay.value) return;
+  ++overlayGeneration;
+  savedOverlayPath.value = '';
+  overlayNode.value = null;
+  overlayReady.value = false;
+  open.value = !!props.overlayPath;
+  void loadOverlayNode();
+});
 
 /**
  * Drafts (issue #71): the draft this tab was editing was saved — it is a file
@@ -228,6 +274,12 @@ const open = ref(true);
  * editor that is still open on the document.
  */
 function onDraftSaved(saved: { path: string; name: string }) {
+  if (overlay.value) {
+    savedOverlayPath.value = saved.path;
+    overlayNode.value = null;
+    void loadOverlayNode();
+    return;
+  }
   try {
     const url = new URL(window.location.href);
     url.searchParams.set('path', saved.path);
@@ -254,7 +306,7 @@ interface OutsideBridge {
   answer(a: { seq: number; choice: string; path: string }): void;
   on(cb: (c: OutsideChange) => void): void;
 }
-const outsideBridge = (window as unknown as { filexOutside?: OutsideBridge }).filexOutside ?? null;
+const outsideBridge = overlay.value ? null : (window as unknown as { filexOutside?: OutsideBridge }).filexOutside ?? null;
 const outsideChange = ref<OutsideChange | null>(null);
 if (outsideBridge) {
   outsideBridge.on((c) => {
@@ -303,6 +355,7 @@ function onOutsideResolved(a: OutsideAnswer) {
 }
 
 function closeWindow() {
+  if (overlay.value) { open.value = false; emit('close'); return; }
   try {
     window.close();
   } catch {
@@ -324,20 +377,20 @@ onMounted(() => {
   // The tab is named after the document (same as the router's afterEach in
   // lib/documentTitle and the desktop's document windows) — just the file name,
   // no " — filex" suffix, so all three surfaces read the same.
-  // Through `visibleName` (task #238): a bidi control in the name cannot
-  // hide the true extension in the tab either.
-  if (n) document.title = visibleName(n.basename);
+  // Keep overlay titles unchanged and sanitize document names.
+  if (n && !overlay.value) document.title = visibleName(n.basename);
+  void loadOverlayNode();
   void loadCapabilities();
   void loadAppViews();
 });
 </script>
 
 <template>
-  <div class="editor-host">
+  <div class="editor-host" :class="{ 'editor-host--overlay': overlay }">
     <PreviewModal
-      v-if="node && capsLoaded && appsLoaded"
+      v-if="node && capsLoaded && appsLoaded && overlayReady"
       :open="open"
-      :file="node"
+      :file="overlayNode ?? node"
       :open-mode="mode"
       :open-as="openAs"
       :theme="currentTheme"
@@ -358,21 +411,21 @@ onMounted(() => {
       :auth-credentials="'same-origin'"
       :locale="locale"
       :outside-change="outsideChange"
-      chromeless
+      :chromeless="!overlay"
       @draft-saved="onDraftSaved"
       @office-edited="onOfficeEdited"
       @outside-resolved="onOutsideResolved"
       @open-with="openWith"
       @close="closeWindow"
     />
-    <div v-else-if="!node" class="empty">
+    <div v-else-if="!node && !overlay" class="empty">
       <i18n-t keypath="editor.missingPath" tag="p"><template #param><code>?path=</code></template></i18n-t>
     </div>
   </div>
 </template>
 
 <style scoped>
-.editor-host {
+.editor-host:not(.editor-host--overlay) {
   position: fixed;
   inset: 0;
   /* Use filex-core's CSS variables (`--fe-bg` + `--fe-text`) so the
@@ -384,7 +437,7 @@ onMounted(() => {
   background: var(--fe-bg, #ffffff);
   color: var(--fe-text, #1a1e27);
 }
-:global(html.dark) .editor-host {
+:global(html.dark) .editor-host:not(.editor-host--overlay) {
   background: var(--fe-bg, #0f1419);
   color: var(--fe-text, #e5e9f0);
 }

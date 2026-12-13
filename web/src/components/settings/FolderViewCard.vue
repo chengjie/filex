@@ -70,7 +70,7 @@ const fvDirOptions = computed(() => [
   { value: 'asc', label: t('settings.folderView.dir_asc') },
   { value: 'desc', label: t('settings.folderView.dir_desc') },
 ]);
-const FV_COLUMNS = ['type', 'location', 'owner', 'modified', 'size'] as const;
+const FV_COLUMNS = ['type', 'location', 'owner', 'updated_by', 'modified', 'size'] as const;
 function fvToggleHidden(col: string, hide: boolean) {
   const set = new Set(fv.hidden);
   if (hide) set.add(col);

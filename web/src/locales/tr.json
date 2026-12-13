@@ -227,8 +227,9 @@
       "templates": "Her e-postanın ve herkese açık sayfanın HTML'i"
     },
     "aiAssistant": "AI asistanı",
-    "botProtection": "Bot koruması",
-    "templates": "Şablonlar"
+  "directorySync": "Kullanıcı ve grup eşitleme",
+  "botProtection": "Bot koruması",
+  "templates": "Şablonlar"
   },
   "login": {
     "title": "Oturum aç",
@@ -797,7 +798,16 @@
       },
       "noneHint": "SSO ile oturum açarlar ya da API anahtarı kullanırlar. Parola daha sonra kişinin sayfasından belirlenebilir."
     },
-    "adminByGroup": "Bir grup aracılığıyla yönetici. Rolünü değiştirmek için kişiyi o gruptan (veya LDAP / SSO grubundan) çıkarın."
+    "adminByGroup": "Bir grup aracılığıyla yönetici. Rolünü değiştirmek için kişiyi o gruptan (veya LDAP / SSO grubundan) çıkarın.",
+    "identity": {
+      "title": "Oturum açma kimlikleri",
+      "help": "İlk SSO oturum açmadan önce doğrulanmış kimliği bu hesaba bağlayın. Mevcut izinler korunur; hesaplar e-posta ile birleştirilmez.",
+      "issuer": "Sağlayıcı adresi (issuer)",
+      "subject": "Benzersiz kimlik (subject)",
+      "bind": "Bu hesaba bağla",
+      "saved": "Kimlik bağlandı",
+      "failed": "Bağlama başarısız. Kimliği, mevcut sahibini ve hizmet durumunu kontrol edin."
+    }
   },
   "profile": {
     "saved": "Profil kaydedildi",
@@ -1021,7 +1031,8 @@
       "col_location": "Konum",
       "col_owner": "Sahibi",
       "col_modified": "Değiştirilme",
-      "col_size": "Boyut"
+      "col_size": "Boyut",
+      "col_updated_by": "Son değiştiren"
     },
     "smtp": {
       "reason": {
@@ -1203,7 +1214,10 @@
       "email_domain": "Hesapların e-posta alan adı",
       "ca_pem": "CA sertifikası (PEM)",
       "show_refusal_reason": "Doğru parolayla yapılan oturum açmanın neden reddedildiğini söyle",
-      "trust_email": "Bu sağlayıcının e-posta adreslerine güven"
+      "trust_email": "Bu sağlayıcının e-posta adreslerine güven",
+      "wecom_client_id": "WeCom istemci kimliği",
+      "wecom_client_secret": "WeCom istemci sırrı",
+      "allow_no_email": "E-postası olmayan yeni kimliklere izin ver"
     },
     "fieldHints": {
       "timeout_seconds": "3 ile 60 arasında bir tam sayı.",
@@ -1767,7 +1781,13 @@
     "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
     "forbidden": "Bu işlem için yetkiniz yok",
     "notFound": "Bulunamadı",
-    "validationFailed": "Lütfen işaretli alanları kontrol edin"
+    "validationFailed": "Lütfen işaretli alanları kontrol edin",
+    "invalidCredentials": "E-posta veya parola yanlış",
+    "unauthorized": "Lütfen tekrar oturum açın",
+    "conflict": "Öğe zaten var veya değişti; yenileyip tekrar deneyin",
+    "tooLarge": "Dosya yükleme sınırını aşıyor",
+    "rateLimited": "Çok fazla istek; daha sonra tekrar deneyin",
+    "status": "İstek başarısız (HTTP {status}); tekrar deneyin veya yöneticiyle iletişime geçin"
   },
   "trash": {
     "title": "Çöp kutusu",
@@ -4825,6 +4845,82 @@
     "retention": "Konuşmaları sakla (gün)",
     "retentionHint": "Bir konuşmanın son kullanımından itibaren sayılır; sonra silinir. Herkes kendi konuşmalarını istediği an silebilir.",
     "saved": "AI asistanı ayarları kaydedildi"
+  },
+  "orgSync": {
+    "title": "Kuruluş eşitleme",
+    "run": "Şimdi eşitle",
+    "unavailable": "Eşitleme okunamadı veya çalıştırılamadı. Yenileyip tekrar deneyin.",
+    "interval": "Casdoor ile her {seconds} saniyede eşitlenir.",
+    "lastSuccess": "Son başarılı işlem: {time}",
+    "lastAttempt": "Son deneme: {time}",
+    "counts": "Son başarılı görüntü: {users} kullanıcı, {groups} grup; {created} oluşturuldu, {disabled} devre dışı bırakıldı.",
+    "review": "İnceleme gerekli: eksik {missing} kullanıcı/grup korundu; {protected} yönetici hesabı değiştirilmedi.",
+    "policy": "Yalnızca Casdoor tarafından yönetilen gruplar ve üyelikler eşitlenir. Eksik kayıtlar korunur; açık kapatma/silme işaretleri hesapları kapatır. Yeniden açma yönetici incelemesi gerektirir.",
+    "managed": "Bu grup ve üyeleri Casdoor tarafından yönetilir. Kaynak dizini düzenleyip eşitleyin.",
+    "states": {
+      "not_configured": "Dizin eşitlemesi yapılandırılmamış. Yukarıdaki bağımsız uygulama ayarlarını kaydedin.",
+      "idle": "İlk eşitleme bekleniyor",
+      "running": "Eşitleniyor…",
+      "success": "Eşitleme başarılı",
+      "warning": "Eşitleme tamamlandı; inceleme gerekli",
+      "failed": "Eşitleme başarısız; değişiklik uygulanmadı",
+      "paused": "Eşitleme duraklatıldı"
+    },
+    "errors": {
+      "invalid_snapshot": "Dizin görüntüsü eksik, geçersiz veya değişiyor. Kaynağı kontrol edip tekrar deneyin.",
+      "upstream_unavailable": "Casdoor okunamıyor. Hizmeti ve uygulama okuma izinlerini kontrol edin.",
+      "identity_or_group_conflict": "Kimlik veya kuruluş çakışması. Mevcut bağlantıları kontrol edin.",
+      "apply_failed": "Kayıt başarısız. Grup adı çakışmalarını ve veritabanını kontrol edin; değişiklikler geri alındı.",
+      "status_write_failed": "Eşitleme durumu kaydedilemedi. Veritabanını kontrol edin."
+    }
+  },
+  "directorySync": {
+    "title": "Kullanıcı ve grup eşitleme",
+    "subtitle": "Casdoor kullanıcılarını, gruplarını ve doğrudan üyeliklerini, oturum açmadan bağımsız dizin uygulaması bilgileriyle içe aktarın.",
+    "platformOnly": "Dizin eşitlemesini yalnızca platform yöneticileri yapılandırabilir.",
+    "fileManaged": "Bu eşitleme sunucu dosyasıyla yönetiliyor. Burada yapılandırmak için dosya ayarını kaldırın.",
+    "encryptionRequired": "Dizin bilgilerini şifreli kaydetmek için sunucuda FILEX_SECRET_KEY ayarlayın.",
+    "issuer": "Casdoor sunucu adresi",
+    "issuerHint": "/api içermeyen https://casdoor.example.com gibi bir HTTPS adresi kullanın.",
+    "organization": "Casdoor organizasyon adı",
+    "organizationHint": "Görünen ad yerine benzersiz Name değerini kullanın.",
+    "clientId": "Dizin uygulaması istemci kimliği",
+    "clientSecret": "Dizin uygulaması istemci sırrı",
+    "secretSet": "Yapılandırıldı. Korumak için boş bırakın. Adres veya Client ID değişince yeni gizli değeri girin.",
+    "secretHint": "Organizasyonun kullanıcılarını ve gruplarını okuyabilen bağımsız bir uygulama kullanın. Gizli değerler açık olarak döndürülmez.",
+    "target": "Hedef yerel organizasyon",
+    "chooseTarget": "Yerel organizasyon seçin",
+    "targetHint": "İçe aktarılan kullanıcı ve grupların sahibi olan FilexNAS organizasyonu.",
+    "interval": "Eşitleme aralığı (saniye)",
+    "intervalHint": "60-86400 saniye; varsayılan 300.",
+    "sourceLocked": "Bu kaynak çalıştırıldı. Adres, organizasyon ve hedef kilitlendi; değişiklik ayrı bir taşıma gerektirir.",
+    "enabled": "Otomatik eşitlemeyi etkinleştir",
+    "enableHint": "Kaydetme hemen uygulanır. Etkin eşitleme seçilen aralıkta veya Şimdi eşitle ile çalışır. Duraklatma verileri korur. Şimdi eşitle kayıtlı ayarları kullanır; önce değişiklikleri kaydedin.",
+    "test": "Bağlantıyı test et",
+    "save": "Yapılandırmayı kaydet",
+    "saved": "Yapılandırma kaydedildi ve uygulandı. Yeniden başlatma gerekmez.",
+    "preview": "Bağlantı başarılı: {users} kullanıcı ve {groups} grup bulundu. Yalnızca okundu; içe aktarılmadı.",
+    "manage": "Kullanıcı ve grup eşitlemeyi yapılandır →",
+    "errors": {
+      "configuration_unavailable": "Eşitleme yapılandırması okunamadı veya kaydedilemedi. Tekrar deneyin.",
+      "invalid_configuration": "Organizasyonu, hedefi, HTTPS adresini, uygulama bilgilerini ve aralığı kontrol edin.",
+      "sync_running": "Eşitleme veya bağlantı testi çalışıyor. Değişiklik için bekleyin.",
+      "startup_managed": "Bu eşitleme sunucu yapılandırma dosyasıyla yönetiliyor.",
+      "source_locked": "Kaynak bağlandı. Adres, organizasyon ve hedef değiştirilemez.",
+      "client_secret_required": "Adres veya Client ID değişince bağımsız uygulamanın gizli değerini yeniden girin.",
+      "upstream_unavailable": "Bağlantı başarısız. Adresi, bilgileri ve kullanıcı/grup okuma izinlerini kontrol edin.",
+      "invalid_snapshot": "Kaynak eksik veya okuma sırasında değişti. Hiçbir şey içe aktarılmadı.",
+      "encryption_unavailable": "Sunucunun şifreleme anahtarı yapılandırılmamış."
+    }
+  },
+  "filexnasGroup": {
+    "stateHint": "Grubu kapatmak üyeleri veya izinleri silmeden yetkilerini durdurur.",
+    "disabled": "Bu grup kapalı.",
+    "directoryManaged": "Bu grubun durumunu Casdoor yönetir.",
+    "enable": "Grubu etkinleştir",
+    "disable": "Grubu kapat",
+    "synced": "Casdoor “{name}” grubundan eşitlenir. Üyelik ve durum Casdoor tarafından, klasör erişimi ve roller burada yönetilir.",
+    "deleteNote": "Bu grubu silmek izinlerini ve rolünü kaldırır. Casdoor grubu hâlâ listeliyorsa sonraki eşitleme yeni bir grup oluşturur."
   },
   "botProtection": {
     "title": "Bot koruması",

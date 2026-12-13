@@ -376,3 +376,29 @@ describe('what a group row says', () => {
   });
 });
 
+
+it('shows inherited folder access and loads its source group on navigation', async () => {
+  const base = await groupsApi.get();
+  const inherited = {
+    ...base,
+    group: { ...base.group, filexnas_parent_id: 9 },
+    filexnas_ancestors: [{ ...base.group, id: 9, name: 'Engineering' }],
+    grants: [{ ...base.grants[0], inherited_from_id: 9, inherited_from_name: 'Engineering' }],
+  };
+  groupsApi.get.mockResolvedValueOnce(inherited);
+  const { router, plugins } = setup(true);
+  await router.push('/groups/3');
+  const w = mount(GroupEdit, { global: { plugins }, attachTo: document.body });
+  await flushPromises();
+  expect(w.get('[data-testid="group-ancestor-path"]').text()).toBe('Engineering / Finance');
+  expect(w.get('[data-testid="group-hierarchy-hint"]').text()).toContain('system roles do not');
+  const link = w.get('[data-testid="group-grant-inherited"]');
+  expect(link.text()).toBe('Inherited from Engineering');
+  expect(link.attributes('href')).toBe('/groups/9');
+  groupsApi.get.mockResolvedValueOnce({ ...base, group: { ...base.group, id: 9, name: 'Engineering' } });
+  await link.trigger('click');
+  await flushPromises();
+  expect(groupsApi.get).toHaveBeenLastCalledWith(9);
+  expect(w.find('h1').text()).toContain('Engineering');
+  w.unmount();
+});

@@ -155,6 +155,8 @@ export default defineConfig({
           'vue-vendor': ['vue', 'vue-router', 'pinia'],
           i18n: ['vue-i18n'],
           icons: ['lucide-vue-next'],
+          // Keep the customized admin entry within the unchanged 2 MiB PWA limit.
+          'admin-locales': [path.resolve(__dirname, 'src/locales/en.json'), path.resolve(__dirname, 'src/locales/tr.json')],
         },
       },
     },

@@ -11,6 +11,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { resolveLocale } from '@brftech/filex-core';
 
 // baglan:b1 — `ConnectionsPanel` is the package's screen, the same one the
 // explorer's `sidenav-connect` and the admin panel's /connections page mount.
@@ -43,6 +44,7 @@ import { useStoragesStore } from '@/stores/storages';
 import Button from '@/components/ui/Button.vue';
 // gorunum:v3-shell — the product mark, handed to the explorer's own header.
 import LogoMark from '@/components/LogoMark.vue';
+import { useBranding } from '@/composables/useBranding';
 import AccountMenu from '@/components/AccountMenu.vue';
 // The admin panel's own bell, not a second one — see the header cluster below.
 import NotificationBell from '@/components/NotificationBell.vue';
@@ -68,10 +70,15 @@ import { useSettingsDeepLink } from '@/composables/useSettingsDeepLink';
 // it automatically — no per-page realtime wiring here anymore.
 
 const { t, locale } = useI18n();
+const props = withDefaults(defineProps<{ editorPageBase?: string; desktopShell?: boolean }>(), {
+  editorPageBase: '/files/edit',
+  desktopShell: false,
+});
 const router = useRouter();
 const route = useRoute();
 const auth = useAuthStore();
 const storages = useStoragesStore();
+const { brandName, brandLogo } = useBranding();
 
 // gezinti:g1 — the API-key surface moved into the shared package and is opened
 // from the explorer's navigation panel. This page no longer owns a copy of it;
@@ -455,6 +462,7 @@ const appFromQuery = computed(() => {
   const view = one(route.query.appView);
   if (typeof action === 'string' && action) return { plugin, action };
   if (typeof view === 'string' && view) return { plugin, view };
+  if (one(route.query.appOpen) === '1') return { plugin };
   return null;
 });
 
@@ -676,7 +684,7 @@ const explorerConfig = computed<ExplorerConfig | null>(() => {
     // shows them the screen) - the same one the desktop app gets.
     appStorePage: true,
     showInfoPanel: true,
-    multiStorageRoot: true,
+    multiStorageRoot: props.desktopShell ? roots.value.length > 1 : true,
     // ⚠ Explicit, and NOT the simple profile's default. In this deployment a
     // non-admin is a real account that mounts drives, and the only screen that
     // can mint the token WebDAV / FTPS / `filex mount` ask for is this one —
@@ -694,7 +702,9 @@ const explorerConfig = computed<ExplorerConfig | null>(() => {
     // explorer asks the server about the selected files before offering them.
     permissions: auth.isAdmin ? undefined : [...auth.permissions, ...auth.permissionsInFolders],
     permissionsByFolder: auth.isAdmin ? undefined : auth.permissionsByFolder,
-    initialPath: opensOnHome.value ? '.home' : initialPathFromQuery.value || '',
+    initialPath: props.desktopShell
+      ? initialPathFromQuery.value || (roots.value.length === 1 ? `${roots.value[0].name}://` : '')
+      : opensOnHome.value ? '.home' : initialPathFromQuery.value || '',
     // "Open" / double-click → open the standalone editor in a new tab.
     // The route reads `?path=&type=&mode=` and mounts the right viewer
     // (OnlyOffice for office, Monaco for code, drawio iframe for
@@ -772,7 +782,23 @@ function firstAdminPage(): string {
        so .fe (height:100%) grows with it and .fe__body's internal overflow:auto
        never engages → the whole PAGE scrolls. height:100vh caps the shell so the
        listing scrolls INSIDE each pane instead. -->
-  <div class="h-screen flex flex-col bg-[var(--fe-bg-elev)] fx-explore-shell">
+  <div class="h-screen flex flex-col bg-[var(--fe-bg-elev)] fx-explore-shell" :class="{ 'desktop-shell': desktopShell }">
+    <aside v-if="desktopShell" class="desktop-rail" :aria-label="t('explore.account')">
+      <router-link :to="{ name: 'explore' }" class="desktop-rail-brand" :aria-label="brandName" :title="brandName">
+        <img v-if="brandLogo" :src="brandLogo" alt="" class="fx-explore-logo" />
+        <LogoMark v-else class="h-7 w-7" />
+      </router-link>
+      <NotificationBell v-if="auth.isAuthenticated" />
+      <div class="desktop-rail-account">
+        <AccountMenu
+          side-panel
+          :actions="headerActions"
+          :locale="resolveLocale(locale)"
+          :fallback-label="t('explore.account')"
+          @select="runAccountAction"
+        />
+      </div>
+    </aside>
     <!-- gorunum:v2-topbar — THE PAGE HAS NO TOP BAR.
          What stood here (wordmark + tagline, Back, Admin panel, How to
          connect, Settings, Sign out, the dark-mode toggle and the language
@@ -878,14 +904,16 @@ function firstAdminPage(): string {
                stays the explicit icon in the trailing cluster, where every
                surface has it. -->
           <template #brand>
-            <LogoMark class="fx-explore-logo" />
-            <span>filex</span>
+            <img v-if="brandLogo" :src="brandLogo" alt="" class="fx-explore-logo" />
+            <LogoMark v-else class="fx-explore-logo" />
+            <span class="fx-explore-name" :title="brandName">{{ brandName }}</span>
           </template>
 
           <!-- gorunum:v2-topbar — the page's chrome, inside the explorer's
                header, on its trailing edge. This is the whole of what the top
                bar used to be. -->
           <template #header-actions>
+            <div class="explore-header-account" :class="{ 'desktop-header-account': desktopShell }">
             <!-- The notification bell, to the left of the avatar. Owner's
                  ruling, 2026-09-14, verbatim: *"üst bara zil koyalım."* It was
                  only ever drawn in the admin panel's top nav, so a non-admin —
@@ -906,6 +934,7 @@ function firstAdminPage(): string {
               :fallback-label="t('explore.account')"
               @select="runAccountAction"
             />
+            </div>
           </template>
         </FileExplorer>
       </div>
@@ -949,6 +978,47 @@ function firstAdminPage(): string {
 </template>
 
 <style scoped>
+.explore-header-account { display: flex; align-items: center; gap: 8px; }
+.desktop-shell { height: 100dvh; background: var(--fe-bg); }
+.desktop-rail { display: none; }
+@media (min-width: 768px) {
+  .desktop-shell { display: grid; grid-template-columns: 64px minmax(0, 1fr); }
+  .desktop-shell > main { min-width: 0; }
+  .desktop-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 0 12px;
+    gap: 12px;
+    background: var(--fe-bg-elev);
+    border-inline-end: 1px solid var(--fe-border);
+    color: var(--fe-text);
+  }
+  .desktop-rail-brand {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--fe-radius-lg);
+    background: var(--fe-bg-hover);
+    color: var(--fe-primary);
+  }
+  .desktop-rail-brand::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -12px;
+    width: 3px;
+    height: 26px;
+    border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+    background: var(--fe-primary);
+  }
+  .desktop-rail-brand:focus-visible { outline: 2px solid var(--fe-primary); outline-offset: 3px; }
+  .desktop-rail-account { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .desktop-shell .desktop-header-account { display: none; }
+}
+
 /* #190 - room for a band at the bottom of the viewport: a phone's offer to
  * install the web app (InstallPrompt.vue wears its band on the file list) and
  * the "new version" bar. InstallPrompt publishes the band's height in
@@ -996,6 +1066,12 @@ function firstAdminPage(): string {
   width: 28px;
   height: 28px;
   flex: 0 0 auto;
+  object-fit: contain;
+}
+.fx-explore-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .fx-explore-actions {
   display: flex;

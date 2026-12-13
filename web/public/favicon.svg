@@ -1,11 +1,5 @@
-<!-- gorunum:v1 — flat product blue (#2f6ceb, the light value of the fe-primary token).
-     A file in public/ has no token scope, so the value is written out; it is
-     the same mark as web/src/components/LogoMark.vue, which reads the token.
-     Change one, change the other, plus icons/icon.svg and the theme-color
-     meta in index.html / the manifest theme_color in pwa.config.ts. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#2f6ceb" />
-  <path d="M7 11a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11z"
-        fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" />
-  <path d="M7 14h18" stroke="#fff" stroke-width="1.8" stroke-linecap="round" />
+  <rect width="32" height="32" rx="8" fill="#2f6ceb" />
+    <path d="M10 19a4 4 0 0 1-.6-7.95 6.75 6.75 0 0 1 12.9.95A3.5 3.5 0 0 1 22 19Z" fill="#fff" />
+    <path d="M8 22v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
 </svg>

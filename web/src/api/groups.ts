@@ -21,6 +21,8 @@ export interface GroupLink {
 }
 
 export interface Group {
+  filexnas_disabled?: boolean;
+  filexnas_parent_id?: number;
   id: number;
   name: string;
   description: string;
@@ -59,6 +61,8 @@ export interface GroupMember {
 }
 
 export interface GroupGrant {
+  inherited_from_id?: number;
+  inherited_from_name?: string;
   id: number;
   storage_id: number;
   storage_name: string;
@@ -72,6 +76,7 @@ export interface GroupGrant {
 }
 
 export interface GroupDetail {
+  filexnas_ancestors?: Group[];
   group: Group;
   members: GroupMember[];
   grants: GroupGrant[];
@@ -97,6 +102,10 @@ export interface Membership {
 }
 
 export const GroupsApi = {
+  async setEnabled(id: number, enabled: boolean): Promise<GroupDetail> {
+    const { data } = await api.patch<GroupDetail>(`/admin/groups/${id}/filexnas-state`, { enabled });
+    return data;
+  },
   /** Every person's groups the caller may see, by user id. */
   async memberships(): Promise<Record<string, Membership[]>> {
     const { data } = await api.get<{ memberships: Record<string, Membership[]> }>('/admin/groups/memberships');

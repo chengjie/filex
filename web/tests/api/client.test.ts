@@ -23,6 +23,8 @@ function fakeRouter(name: string | undefined = 'home', matched: unknown[] = [{}]
 // (interceptorsInstalled) is fresh for each test. Returns a fresh import.
 async function freshClient() {
   vi.resetModules();
+  const { i18n } = await import('@/i18n');
+  i18n.global.locale.value = 'en'; // These tests assert English error passthrough.
   return await import('@/api/client');
 }
 

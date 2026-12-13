@@ -68,6 +68,8 @@ describe('every admin page has one place in the menu', () => {
 
   it('no address moved: every page is where 0.50 had it', async () => {
     const router = await realRouter();
+    expect(router.resolve({ name: 'users' }).path).toBe('/users');
+    expect(router.resolve({ name: 'groups' }).path).toBe('/groups');
     const paths = Object.fromEntries(adminNavPages().map((p) => [p.route, router.resolve({ name: p.route }).path]));
     expect(paths).toEqual({
       dashboard: '/dashboard',
@@ -83,8 +85,8 @@ describe('every admin page has one place in the menu', () => {
       sync: '/sync',
       replica: '/replica',
       usage: '/usage',
-      users: '/users',
-      groups: '/groups',
+      organizations: '/organizations',
+      'directory-sync': '/directory-sync',
       roles: '/roles',
       grants: '/grants',
       tenants: '/tenants',
@@ -132,7 +134,7 @@ describe('the owner’s grouping', () => {
           ['storage', ['storages', 'connections', 'sync', 'replica', 'usage']],
         ],
       ],
-      ['people', [['people', ['users', 'groups', 'roles', 'grants', 'tenants']]]],
+      ['people', [['people', ['organizations', 'directory-sync', 'roles', 'grants', 'tenants']]]],
       [
         'settings',
         [
@@ -173,7 +175,7 @@ describe('the owner’s grouping', () => {
   });
 
   it('a sub-page is placed by its parent; the dashboard and the public pages by nothing', () => {
-    expect(adminNavSectionOf('users')?.section.id).toBe('people');
+    expect(adminNavSectionOf('organizations')?.section.id).toBe('people');
     expect(adminNavSectionOf('protection')?.section.id).toBe('security');
     expect(adminNavSectionOf('protection')?.entry.id).toBe('settings');
     expect(adminNavSectionOf('audit')?.section.id).toBe('maintenance');
@@ -192,7 +194,7 @@ const META: Record<string, { requiresAdmin?: boolean; adminPerm?: string }> = {
   sync: { requiresAdmin: true, adminPerm: 'admin.monitor' },
   usage: { requiresAdmin: true, adminPerm: 'admin.monitor' },
   queue: { requiresAdmin: true, adminPerm: 'admin.monitor' },
-  users: { requiresAdmin: true, adminPerm: 'admin.users' },
+  organizations: { requiresAdmin: true, adminPerm: 'admin.users' },
   groups: { requiresAdmin: true, adminPerm: 'admin.users' },
   grants: { requiresAdmin: true, adminPerm: 'admin.grants' },
   shares: { requiresAdmin: true, adminPerm: 'admin.shares' },
@@ -255,7 +257,7 @@ describe('who sees what - the router guard’s rule, per page', () => {
 
   it('a delegated administrator holding admin.users: Files, Users and Groups - nothing else', () => {
     const d = drawn(buildAdminNav(ctx({ isAdmin: false, perms: ['admin.users'] })));
-    expect(d).toEqual({ files: ['explore'], people: ['users', 'groups'] });
+    expect(d).toEqual({ files: ['explore'], people: ['organizations'] });
   });
 
   it('a delegated administrator holding admin.monitor: the dashboard, Sync, Usage and the Queue', () => {
@@ -292,7 +294,7 @@ describe('who sees what - the router guard’s rule, per page', () => {
     expect(d).toEqual({
       dashboard: ['(link)'],
       files: ['explore', 'admin-files', 'shares', 'trash', 'tagged', 'duplicates', 'storages', 'connections', 'sync'],
-      people: ['users', 'groups', 'roles', 'grants'],
+      people: ['organizations', 'directory-sync', 'roles', 'grants'],
       settings: ['branding', 'templates', 'tenant-self', 'encryption', 'notifications', 'api-mcp'],
       maintenance: ['tools', 'audit', 'about'],
     });
@@ -321,8 +323,8 @@ describe('the page being looked at', () => {
   const items = (entries: MegaMenuEntry[]) => entries.flatMap((e) => (e.sections ?? []).flatMap((s) => s.items));
 
   it('marks the page itself, and the parent of a sub-page', () => {
-    const on = items(buildAdminNav(ctx({ current: { name: 'users.edit', params: { id: '4' }, parent: 'users' } })));
-    expect(on.filter((i) => i.active).map((i) => i.id)).toEqual(['users']);
+    const on = items(buildAdminNav(ctx({ current: { name: 'users.edit', params: { id: '4' }, parent: 'organizations' } })));
+    expect(on.filter((i) => i.active).map((i) => i.id)).toEqual(['organizations']);
   });
 
   it('marks only the app being looked at, though every app row shares one route', () => {

@@ -1,4 +1,23 @@
 {
+  "filexnasOrganizations": {
+  "title": "Organization & members",
+  "hint": "Browse departments, members and folder access",
+  "tree": "Organization",
+  "search": "Search members or departments",
+  "all": "All members",
+  "unassigned": "No department",
+  "manual": "Other groups",
+  "expand": "Expand {name}",
+  "collapse": "Collapse {name}",
+  "missing": "This group no longer exists. Showing all members.",
+  "grants": "Folder access",
+  "grantSource": "Source",
+  "editMembers": "Edit membership",
+  "descendants": "Include subdepartments",
+  "readOnly": "View only",
+  "inheritance": "Folder access is inherited by subdepartments. Administrator status and system roles are not inherited.",
+  "direct": "Direct grant"
+},
   "app": {
     "name": "filex",
     "tagline": "Self-hosted file manager",
@@ -227,8 +246,9 @@
       "templates": "The HTML of every mail and public page"
     },
     "aiAssistant": "AI assistant",
-    "botProtection": "Bot protection",
-    "templates": "Templates"
+  "directorySync": "User and group sync",
+  "botProtection": "Bot protection",
+  "templates": "Templates"
   },
   "login": {
     "title": "Sign in",
@@ -797,7 +817,16 @@
       },
       "noneHint": "They sign in through SSO, or use API keys. A password can be set later from their page."
     },
-    "adminByGroup": "Administrator through a group. To change their role, take them out of that group (or its LDAP / SSO group)."
+    "adminByGroup": "Administrator through a group. To change their role, take them out of that group (or its LDAP / SSO group).",
+    "identity": {
+      "title": "Sign-in identities",
+      "help": "Bind a verified identity from your identity provider to this account before its first SSO sign-in. It will use this account’s existing permissions. Email addresses are never used to merge accounts.",
+      "issuer": "Issuer URL",
+      "subject": "Subject",
+      "bind": "Bind to this account",
+      "saved": "Identity bound",
+      "failed": "Binding failed. Check the identity, its current owner, and service availability."
+    }
   },
   "profile": {
     "saved": "Profile saved",
@@ -1021,7 +1050,8 @@
       "col_location": "Location",
       "col_owner": "Owner",
       "col_modified": "Modified",
-      "col_size": "Size"
+      "col_size": "Size",
+      "col_updated_by": "Updated by"
     },
     "smtp": {
       "reason": {
@@ -1203,7 +1233,10 @@
       "email_domain": "Email domain of the accounts",
       "ca_pem": "CA certificate (PEM)",
       "show_refusal_reason": "Say why a sign-in with the right password is refused",
-      "trust_email": "Trust this provider's email addresses"
+      "trust_email": "Trust this provider's email addresses",
+      "wecom_client_id": "WeCom client ID",
+      "wecom_client_secret": "WeCom client secret",
+      "allow_no_email": "Allow new identities without email"
     },
     "fieldHints": {
       "timeout_seconds": "A whole number from 3 to 60.",
@@ -1767,7 +1800,13 @@
     "network": "The server could not be reached. Check your connection and try again.",
     "forbidden": "You don’t have permission for this action",
     "notFound": "Not found",
-    "validationFailed": "Please check the highlighted fields"
+    "validationFailed": "Please check the highlighted fields",
+    "invalidCredentials": "Incorrect email or password",
+    "unauthorized": "Please sign in again",
+    "conflict": "The item already exists or has changed; refresh and try again",
+    "tooLarge": "File exceeds the upload limit",
+    "rateLimited": "Too many requests; try again later",
+    "status": "Request failed (HTTP {status}); try again or contact the administrator"
   },
   "trash": {
     "title": "Trash",
@@ -4825,6 +4864,87 @@
     "retention": "Keep conversations (days)",
     "retentionHint": "Counted from a conversation's last use; then it is deleted. A person can delete theirs at any time.",
     "saved": "AI assistant settings saved"
+  },
+  "orgSync": {
+    "title": "Organization sync",
+    "run": "Sync now",
+    "unavailable": "Could not load or run sync. Refresh and retry.",
+    "interval": "Sync from Casdoor every {seconds} seconds.",
+    "lastSuccess": "Last success: {time}",
+    "lastAttempt": "Last attempt: {time}",
+    "counts": "Last successful snapshot - Users: {users}; Groups: {groups}; Created: {created}; Disabled: {disabled}.",
+    "review": "Review required: {missing} missing users/groups retained; {protected} administrator accounts left unchanged.",
+    "policy": "Only Casdoor-managed groups and memberships are maintained. Missing entries are retained; explicit disable/delete flags disable accounts. Reactivation requires administrator review.",
+    "managed": "This group and its members are managed by Casdoor. Edit the source directory, then sync.",
+    "states": {
+      "not_configured": "Directory sync is not configured. Save the independent application settings above.",
+      "idle": "Waiting for first sync",
+      "running": "Syncing…",
+      "success": "Sync succeeded",
+      "warning": "Sync completed; review required",
+      "failed": "Sync failed; no changes applied",
+      "paused": "Sync paused"
+    },
+    "errors": {
+      "invalid_snapshot": "Directory snapshot is incomplete, invalid or changing. Check the source and retry.",
+      "upstream_unavailable": "Cannot read Casdoor. Check service availability and application read permissions.",
+      "identity_or_group_conflict": "Identity or organization conflict. Check existing bindings.",
+      "apply_failed": "Save failed. Check group name conflicts or database health; changes were rolled back.",
+      "status_write_failed": "Could not persist sync status. Ask the operator to check the database."
+    }
+  },
+  "directorySync": {
+    "title": "User and group sync",
+    "subtitle": "Import users, groups and direct memberships from Casdoor with independent directory application credentials, separate from sign-in authentication.",
+    "platformOnly": "Only platform administrators can configure directory sync.",
+    "fileManaged": "An operator-owned server file manages this sync. Remove that file setting to configure it here.",
+    "encryptionRequired": "Configure FILEX_SECRET_KEY on the server to encrypt saved directory credentials.",
+    "issuer": "Casdoor server URL",
+    "issuerHint": "Use an HTTPS address such as https://casdoor.example.com, without /api.",
+    "organization": "Casdoor organization name",
+    "organizationHint": "Use the unique Name, not the Display name.",
+    "clientId": "Directory application client ID",
+    "clientSecret": "Directory application client secret",
+    "secretSet": "Configured. Leave blank to retain. Enter a new secret when changing the server URL or Client ID.",
+    "secretHint": "Use an independent application allowed to read this organization’s users and groups. Secrets are never returned in plaintext.",
+    "target": "Destination local organization",
+    "chooseTarget": "Select a local organization",
+    "targetHint": "The FilexNAS organization that will own imported users and groups.",
+    "interval": "Sync interval (seconds)",
+    "intervalHint": "60-86400 seconds; default 300.",
+    "sourceLocked": "This source has run. Its server URL, organization and destination are locked; changing them requires a separate migration.",
+    "enabled": "Enable automatic sync",
+    "enableHint": "Saving takes effect immediately. Enabled sync runs at the chosen interval or with Sync now. Pausing retains imported data. Sync now uses saved settings; save edits first.",
+    "test": "Test connection",
+    "save": "Save configuration",
+    "saved": "Configuration saved and applied. No restart needed.",
+    "preview": "Connection successful. Users: {users}; groups: {groups}. Read-only check; nothing imported.",
+    "manage": "Configure user and group sync →",
+    "errors": {
+      "configuration_unavailable": "Could not read or save sync configuration. Please retry.",
+      "invalid_configuration": "Check the organization, destination, HTTPS URL, application credentials and interval.",
+      "sync_running": "A sync or connection test is running. Wait before changing settings.",
+      "startup_managed": "A server configuration file manages this sync.",
+      "source_locked": "This source is bound. Its URL, organization and destination cannot be changed.",
+      "client_secret_required": "Enter the independent application secret again after changing the URL or Client ID.",
+      "upstream_unavailable": "Connection failed. Check the URL, credentials and user/group read permissions.",
+      "invalid_snapshot": "The source is incomplete or changed during the read. Nothing imported.",
+      "encryption_unavailable": "The server credential encryption key is not configured."
+    }
+  },
+  "filexnasGroup": {
+    "stateHint": "Switching this group off suspends its permissions without deleting members or grants.",
+    "disabled": "This group is switched off.",
+    "directoryManaged": "Casdoor controls this group’s state.",
+    "enable": "Enable group",
+    "disable": "Disable group",
+    "synced": "Synced from the Casdoor group “{name}”. Membership and state follow Casdoor; folder access and roles are managed here.",
+    "deleteNote": "Deleting this group removes its grants and role. If Casdoor still lists it, the next sync creates a new group."
+  },
+  "filexnasHierarchy": {
+    "path": "Organization path",
+    "inheritedFrom": "Inherited from {name}",
+    "hint": "Folder access flows down the organization hierarchy. Administrator status and system roles do not. Edit inherited access at its source group."
   },
   "botProtection": {
     "title": "Bot protection",

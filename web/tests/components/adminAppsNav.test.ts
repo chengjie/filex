@@ -143,6 +143,8 @@ async function router(at = '/dashboard'): Promise<Router> {
     history: createMemoryHistory('/admin/'),
     routes: [
       { path: '/dashboard', name: 'dashboard', component: Blank },
+      { path: '/directory-sync', name: 'directory-sync', component: Blank },
+      { path: '/groups', name: 'groups', component: Blank },
       { path: '/explore', name: 'explore', component: Blank },
       { path: '/admin-files', name: 'admin-files', component: Blank },
       { path: '/connections', name: 'connections', component: Blank },
@@ -154,6 +156,8 @@ async function router(at = '/dashboard'): Promise<Router> {
       { path: '/duplicates', name: 'duplicates', component: Blank },
       { path: '/tagged', name: 'tagged', component: Blank },
       { path: '/users', name: 'users', component: Blank },
+      { path: '/organizations', name: 'organizations', component: Blank },
+      { path: '/directory-sync', name: 'directory-sync', component: Blank },
       { path: '/groups', name: 'groups', component: Blank },
       { path: '/grants', name: 'grants', component: Blank },
       { path: '/roles', name: 'roles', component: Blank },

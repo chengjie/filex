@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useCapabilitiesStore } from '@/stores/capabilities';
 
 defineProps<{
+  sidePanel?: boolean;
   /** The rows, in order. */
   actions: AccountAction[];
   /** The active language — any offered one, a language pack's included. */
@@ -30,6 +31,7 @@ const caps = useCapabilitiesStore();
 
 <template>
   <AccountMenu
+    :side-panel="sidePanel"
     :actions="actions"
     :user="auth.user"
     :version="caps.data.release"

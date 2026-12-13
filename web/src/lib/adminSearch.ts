@@ -172,7 +172,7 @@ export const ADMIN_SEARCH_SETTINGS: readonly AdminSearchSetting[] = [
   { id: 'trusted-stores', route: 'plugins', label: 'appStore.stores.title', alias: 'adminSearch.alias.stores', query: { tab: 'apps' } },
   { id: 'store-screen', route: 'plugins', label: 'appStore.view.title', query: { tab: 'apps' } },
   { id: 'install-requests', route: 'plugins', label: 'pluginRequests.title' },
-  { id: 'storage-quota', route: 'users', label: 'users.quota.title' },
+  { id: 'storage-quota', route: 'organizations', label: 'users.quota.title' },
 ];
 
 /** What building the panel's own rows needs from the app. */
@@ -235,7 +235,9 @@ export function adminSearchItems(ctx: AdminSearchContext): PanelSearchItem[] {
       label,
       detail: hint,
       icon,
-      terms: def ? bothLanguages(ctx, def.label, label, false) : [],
+      terms: def ? [ ...bothLanguages(ctx, def.label, label, false),
+        ...(id === 'organizations' ? ['nav.users', 'nav.groups'].flatMap(key => bothLanguages(ctx, key, label, false)) : []),
+      ] : [],
       aliases: def ? bothLanguages(ctx, aliasKeyFor(def.label), label, true) : [],
       target: { route: to } satisfies AdminSearchTarget,
     });

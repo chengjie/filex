@@ -8,6 +8,7 @@
 export type UserRole = 'admin' | 'user' | 'viewer';
 
 export interface User {
+  provider_id?: number;
   id: number;
   email: string;
   /** Short login name. Sign-in accepts this OR the e-mail, on every surface —
@@ -625,6 +626,9 @@ export interface AuthProvider {
   enabled: boolean;
   config: Record<string, unknown>;
   config_redacted?: Record<string, unknown>;
+  config_source?: 'startup' | 'saved' | 'unconfigured';
+  read_only?: boolean;
+  has_saved_config?: boolean;
   status: 'ok' | 'misconfigured' | 'disabled';
   last_error?: string | null;
   /** "Test now" can check this provider for real (the driver is an auth.Prober). */

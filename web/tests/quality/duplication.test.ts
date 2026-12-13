@@ -448,19 +448,6 @@ const CONCEPT_EXEMPTIONS: ConceptExemption[] = [
   },
   {
     concept: 'brand-mark',
-    file: 'desktop/ui/app.html',
-    reason: 'DEBT. The mark re-typed as a JS string; recoloured separately from LogoMark.',
-  },
-  {
-    concept: 'brand-mark',
-    file: 'desktop/ui/index.html',
-    reason:
-      'DEBT. The same hand-typed string a second time in the other desktop shell ' +
-      'page, so the desktop app alone carries two independent copies of the mark ' +
-      'and a recolour has to find both.',
-  },
-  {
-    concept: 'brand-mark',
     file: 'site/index.html',
     reason:
       'DEBT. Twice in one file — once as a data: favicon, once inline in the ' +

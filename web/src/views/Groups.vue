@@ -14,6 +14,7 @@ import { UsersRound, Plus } from 'lucide-vue-next';
 import { DataTable, type ContextAction, type DataColumn } from '@brftech/filex-core';
 
 import { GroupsApi, type Group } from '@/api/groups';
+import { groupHierarchyPath } from '@/lib/groupHierarchy';
 import { RolesApi, type PermissionRule } from '@/api/roles';
 import { extractError } from '@/api/client';
 import { useToastStore } from '@/stores/toast';
@@ -30,6 +31,8 @@ const toast = useToastStore();
 const router = useRouter();
 
 const groups = ref<Group[]>([]);
+const hierarchyGroups = ref<Group[]>([]);
+const hierarchyPath = (g: Group) => groupHierarchyPath(g, hierarchyGroups.value);
 const roles = ref<PermissionRule[]>([]);
 const loading = ref(true);
 const q = ref('');
@@ -47,6 +50,7 @@ async function load() {
       RolesApi.listRules().catch(() => ({ rules: [] as PermissionRule[] })),
     ]);
     groups.value = gs;
+    hierarchyGroups.value = gs;
     roles.value = rs.rules;
   } catch (e) {
     toast.error(extractError(e, t('errors.generic')));
@@ -84,6 +88,7 @@ const shown = computed(() => {
  * Actions control. */
 const columns = computed<DataColumn<Group>[]>(() => [
   { id: 'name', label: t('groups.fields.name'), sortable: true, width: 260, sortValue: (g) => g.name.toLocaleLowerCase() },
+  { id: 'hierarchy', label: t('filexnasHierarchy.path'), sortable: true, width: 260, sortValue: hierarchyPath },
   { id: 'source', label: t('groups.kindColumn'), sortable: true, width: 130, sortValue: (g) => kindsOf(g).join(',') },
   { id: 'role', label: t('groups.fields.role'), sortable: true, width: 200, sortValue: (g) => roleName(g) || null },
   { id: 'members', label: t('groups.membersTitle'), sortable: true, width: 130, sortValue: (g) => g.member_count ?? 0 },
@@ -111,13 +116,14 @@ function linksOf(g: Group, kind: string): string {
 /** Where the group's members come from: "local" (by hand only) or the kinds
  *  of directory it is linked to. */
 function kindsOf(g: Group): string[] {
+  if (g.directory_id?.startsWith('casdoor:')) return ['casdoor'];
   const kinds = ['sso', 'ldap'].filter((k) => g.links.some((l) => l.kind === k));
   return kinds.length ? kinds : ['local'];
 }
 function ofKind(g: Group, k: string): boolean {
   switch (k) {
     case 'synced':
-      return !!g.directory_id && g.directory_state !== 'removed';
+      return !!g.directory_id && !g.directory_id.startsWith('casdoor:') && g.directory_state !== 'removed';
     case 'removed':
       return g.directory_state === 'removed';
     case '':
@@ -131,6 +137,7 @@ const kindOptions = computed(() => [
   { value: 'local', label: t('groups.kind.local') },
   { value: 'sso', label: t('groups.kind.sso') },
   { value: 'ldap', label: t('groups.kind.ldap') },
+  { value: 'casdoor', label: 'Casdoor' },
   { value: 'synced', label: t('groups.kind.synced') },
   { value: 'removed', label: t('groups.kind.removed') },
 ]);
@@ -223,6 +230,7 @@ async function create() {
           <SourceBadge v-for="k in kindsOf(row as Group)" :key="k" :source="k" of="group" />
         </div>
       </template>
+      <template #cell-hierarchy="{ row }"><span data-testid="group-hierarchy-path">{{ hierarchyPath(row as Group) }}</span></template>
       <template #cell-role="{ row }">
         <div>
           <Badge v-if="roleName(row as Group)" tone="brand">{{ roleName(row as Group) }}</Badge>

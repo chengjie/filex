@@ -10,6 +10,7 @@ import { tenancyOn } from '@/lib/tenancy';
 import { captureStoreFragment, captureStoreLink, dropStoreFragment, hasStoreLink, isStoreInstallPath, takeStoreLink } from '@/lib/storeLink';
 
 import AdminLayout from '@/components/AdminLayout.vue';
+import { ADMIN_BASE, USER_BASE, WECOM_BASE, isWecomEntry } from '@/lib/uiMount';
 
 // The SPA is served from several prefixes (backend/internal/api/routes.go →
 // wireStatic). Same bundle; only the address bar differs — and under the
@@ -33,8 +34,7 @@ import AdminLayout from '@/components/AdminLayout.vue';
 // three times before reaching a file that this was an administrator's tool —
 // by the URL, by the tab title and by the login form. The product was right;
 // the signposting was not.
-export const ADMIN_BASE = '/admin/';
-export const USER_BASE = '/drive/';
+export { ADMIN_BASE, USER_BASE };
 export const SHARE_BASE = '/s/';
 export const REQUEST_BASE = '/d/';
 /**
@@ -74,6 +74,7 @@ const mountBase = pickMountBase(typeof window !== 'undefined' ? window.location.
  */
 export function pickMountBase(pathname: string, root: string = appBase()): string {
   const own = root && pathname.startsWith(`${root}/`) ? pathname.slice(root.length) : pathname;
+  if (own === '/wecom' || own.startsWith(WECOM_BASE)) return WECOM_BASE;
   if (own === '/drive' || own.startsWith(USER_BASE)) return USER_BASE;
   for (const [base] of PUBLIC_BASES) {
     if (own.startsWith(base)) return base;
@@ -93,9 +94,12 @@ export function publicKindOf(base: string): PublicKind | '' {
 
 /** True when this document was served from the end-user prefix. */
 export function onUserBase(): boolean {
-  return mountBase === USER_BASE;
+  return mountBase !== ADMIN_BASE;
 }
 
+const explorerPage = isWecomEntry
+  ? () => import('@/views/WecomExplore.vue')
+  : () => import('@/views/Explore.vue');
 /**
  * The prefix this document was served from (`/admin/`, `/drive/`, `/p/`), as
  * the browser addresses it — under the base path when there is one
@@ -215,7 +219,7 @@ const routes: RouteRecordRaw[] = [
     // ordinary account reaches it.
     path: '/home',
     name: 'home',
-    component: () => import('@/views/Explore.vue'),
+    component: explorerPage,
     meta: { layout: 'blank' },
   },
   {
@@ -223,10 +227,11 @@ const routes: RouteRecordRaw[] = [
     // chrome — just the FileExplorer Web Component. `public: true` lets
     // unauthenticated visitors see the page; the explorer itself returns 401
     // from /api endpoints, so the demo flow auto-logs-in first.
+    // WeCom has no separate demo landing: deep links go through login first.
     path: '/explore',
     name: 'explore',
-    component: () => import('@/views/Explore.vue'),
-    meta: { public: true, layout: 'blank' },
+    component: explorerPage,
+    meta: { public: !isWecomEntry, layout: 'blank' },
   },
   {
     // An app plugin's `page` view — a wizard with the document beside it,
@@ -390,16 +395,22 @@ const routes: RouteRecordRaw[] = [
         meta: { breadcrumb: 'storages.editTitle', parent: 'storages' },
       },
       {
+        path: 'organizations',
+        name: 'organizations',
+        component: () => import('@/views/Organizations.vue'),
+        meta: { adminPerm: 'admin.users', breadcrumb: 'filexnasOrganizations.title' },
+      },
+      {
         path: 'users',
         name: 'users',
         component: () => import('@/views/Users.vue'),
-        meta: { adminPerm: 'admin.users', breadcrumb: 'nav.users' },
+        meta: { adminPerm: 'admin.users', breadcrumb: 'nav.users', parent: 'organizations' },
       },
       {
         path: 'users/:id',
         name: 'users.edit',
         component: () => import('@/views/UserEdit.vue'),
-        meta: { adminPerm: 'admin.users', breadcrumb: 'users.editTitle', parent: 'users' },
+        meta: { adminPerm: 'admin.users', breadcrumb: 'users.editTitle', parent: 'organizations' },
       },
       {
         // Groups of people (backend internal/group) — managing people, so
@@ -407,13 +418,13 @@ const routes: RouteRecordRaw[] = [
         path: 'groups',
         name: 'groups',
         component: () => import('@/views/Groups.vue'),
-        meta: { adminPerm: 'admin.users', breadcrumb: 'nav.groups' },
+        meta: { adminPerm: 'admin.users', breadcrumb: 'nav.groups', parent: 'organizations' },
       },
       {
         path: 'groups/:id',
         name: 'groups.edit',
         component: () => import('@/views/GroupEdit.vue'),
-        meta: { adminPerm: 'admin.users', breadcrumb: 'groups.editTitle', parent: 'groups' },
+        meta: { adminPerm: 'admin.users', breadcrumb: 'groups.editTitle', parent: 'organizations' },
       },
       {
         /**
@@ -523,6 +534,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/Updates.vue'),
         meta: { breadcrumb: 'nav.updates' },
       },
+      { path: 'directory-sync', name: 'directory-sync', component: () => import('@/views/DirectorySync.vue'), meta: { breadcrumb: 'nav.directorySync' } },
       {
         // Roles: the built-in roles and the custom ones (backend
         // internal/perm). Administrators only — both reach many accounts.

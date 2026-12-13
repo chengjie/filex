@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { personName } from '@brftech/filex-core';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Plus, Trash2, Pencil, KeyRound, RefreshCcw, Eye, EyeOff, Wand2 } from 'lucide-vue-next';
@@ -29,6 +30,15 @@ import CopyButton from '@/components/ui/CopyButton.vue';
 import QuotaField from '@/components/QuotaField.vue';
 import ResetPasswordModal from '@/components/ResetPasswordModal.vue';
 
+const props = defineProps<{
+  embedded?: boolean;
+  scopeIds?: number[];
+  organizationIds?: number[];
+  unassigned?: boolean;
+  search?: string;
+  returnQuery?: Record<string, string | undefined>;
+}>();
+const emit = defineEmits<{ count: [count: number] }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const users = useUsersStore();
@@ -265,13 +275,16 @@ async function load() {
 // user id → their groups (the Groups column), and every group anybody is in
 // (the filter). Best effort, like the role markers: the list is whole
 // without it.
+const membershipsError = ref(false);
 const groupsOf = ref<Map<number, Membership[]>>(new Map());
 async function loadGroups() {
   try {
+    membershipsError.value = false;
     const all = await GroupsApi.memberships();
     groupsOf.value = new Map(Object.entries(all).map(([uid, gs]) => [Number(uid), gs]));
   } catch {
     groupsOf.value = new Map();
+    membershipsError.value = true;
   }
 }
 const groupOptions = computed(() => {
@@ -355,7 +368,8 @@ watch(q, () => {
     void users.fetch({ q: q.value.trim() || undefined, role: undefined, page: 1, page_size: pageSize });
   }, 250);
 });
-watch([role, groupFilter, stateFilter], () => {
+watch(() => props.search, (value) => { if (props.embedded) q.value = value ?? ''; }, { immediate: true });
+watch([role, groupFilter, stateFilter, () => props.scopeIds, () => props.unassigned], () => {
   page.value = 1;
 });
 
@@ -393,9 +407,13 @@ const visibleRows = computed(() => {
   const f = role.value;
   const gf = groupFilter.value === '' ? null : Number(groupFilter.value);
   const waiting = stateFilter.value === 'waiting';
-  if (!f && gf === null && !waiting) return users.page.items;
+  if (props.embedded && (membershipsError.value || users.error)) return [];
+  if (!props.embedded && !f && gf === null && !waiting) return users.page.items;
   return users.page.items.filter((u) => {
     if (waiting && !isWaiting(u)) return false;
+    const memberships = groupsOf.value.get(u.id) ?? [];
+    if (props.scopeIds && !memberships.some(g => props.scopeIds!.includes(g.id))) return false;
+    if (props.unassigned && memberships.some(g => props.organizationIds?.includes(g.id))) return false;
     if (gf !== null && !(groupsOf.value.get(u.id) ?? []).some((g) => g.id === gf)) return false;
     if (!f) return true;
     const held = u.role !== 'admin' ? roleIdOf.value.get(u.id) : undefined;
@@ -415,7 +433,7 @@ const visibleRows = computed(() => {
 const ROLE_RANK: Record<UserRole, number> = { admin: 0, user: 1, viewer: 2 };
 
 type Sort = { key: string; dir: 'asc' | 'desc' };
-const TABLE_ID = 'admin.users';
+const TABLE_ID = props.embedded ? 'admin.organizations.users' : 'admin.users';
 const sort = ref<Sort | null>(tableSort(TABLE_ID));
 function onSort(next: Sort) {
   sort.value = next;
@@ -444,7 +462,8 @@ const sortedRows = computed(() => {
     .map((x) => x.u);
 });
 const pagedRows = computed(() => sortedRows.value.slice((page.value - 1) * pageSize, page.value * pageSize));
-const columns = computed<DataColumn<User>[]>(() => [
+const columns = computed<DataColumn<User>[]>(() => {
+  const all: DataColumn<User>[] = [
   { id: 'email', label: t('common.email'), sortable: true, width: 240 },
   { id: 'display_name', label: t('users.fields.displayName'), sortable: true, width: 180 },
   {
@@ -477,7 +496,12 @@ const columns = computed<DataColumn<User>[]>(() => [
     width: 150,
     sortValue: (u) => (u.last_login_at ? Date.parse(u.last_login_at) : null),
   },
-]);
+  ];
+  if (!props.embedded) return all;
+  return ['display_name', 'groups', 'role', 'email'].map(id => all.find(c => c.id === id)!);
+});
+watch(() => visibleRows.value.length, count => emit('count', count), { immediate: true });
+onBeforeUnmount(() => { clearTimeout(qTimer); if (suggestTimer) clearTimeout(suggestTimer); });
 // A filter, a deletion or a reload can leave the page past the end.
 // ⚠ Below `columns`: the watch reads sortedRows at once, and with a sort
 // remembered from an earlier visit that reads `columns` — above it, the page
@@ -617,7 +641,7 @@ function rowActions(_row: User): ContextAction[] {
 }
 
 function onRowAction(key: string, row: User) {
-  if (key === 'edit') router.push({ name: 'users.edit', params: { id: row.id } });
+  if (key === 'edit') router.push({ name: 'users.edit', params: { id: row.id }, query: props.returnQuery });
   else if (key === 'reset') showReset.value = row;
   else if (key === 'delete') showDelete.value = row;
 }
@@ -626,7 +650,7 @@ function onRowAction(key: string, row: User) {
 <template>
   <div class="space-y-4">
     <div class="flex items-end justify-between gap-4 flex-wrap">
-      <div>
+      <div v-if="!embedded">
         <h1 class="text-xl font-semibold">{{ t('users.title') }}</h1>
         <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ t('users.subtitle') }}</p>
       </div>
@@ -642,8 +666,9 @@ function onRowAction(key: string, row: User) {
       </div>
     </div>
 
+    <p v-if="embedded && (membershipsError || users.error)" role="alert" class="text-sm text-red-600">{{ t('errors.loadFailed') }}</p>
     <DataTable
-      table-id="admin.users"
+      :table-id="TABLE_ID"
       :columns="columns"
       :rows="pagedRows"
       :loading="users.loading"
@@ -661,6 +686,7 @@ function onRowAction(key: string, row: User) {
     >
       <template #toolbar>
         <Input
+          v-if="!embedded"
           v-model="q"
           :placeholder="t('common.search')"
           size="sm"
@@ -669,7 +695,7 @@ function onRowAction(key: string, row: User) {
         />
         <Select v-model="role" :options="roleOptions" size="sm" />
         <Select
-          v-if="groupOptions.length > 1"
+          v-if="!embedded && groupOptions.length > 1"
           v-model="groupFilter"
           :options="groupOptions"
           size="sm"
@@ -684,6 +710,13 @@ function onRowAction(key: string, row: User) {
         />
       </template>
 
+      <template #cell-display_name="{ row }">
+        <RouterLink v-if="embedded" :to="{ name: 'users.edit', params: { id: (row as User).id }, query: returnQuery }" class="font-medium hover:underline">{{ personName(row as User) }}</RouterLink>
+        <span v-else>{{ (row as User).display_name }}</span>
+      </template>
+      <template #cell-email="{ row }">
+        {{ (row as User).email || personName(row as User) }}
+      </template>
       <template #cell-role="{ row }">
         <span class="inline-flex flex-wrap items-center gap-1">
         <template v-if="(row as User).role !== 'admin' && roleOf.has((row as User).id)">
@@ -756,14 +789,14 @@ function onRowAction(key: string, row: User) {
           <RouterLink
             v-for="g in (groupsOf.get((row as User).id) ?? []).slice(0, SHOWN_GROUPS)"
             :key="g.id"
-            :to="{ name: 'groups.edit', params: { id: g.id } }"
+            :to="{ name: 'groups.edit', params: { id: g.id }, query: returnQuery }"
             :title="t(`sources.memberHint.${MEMBER_TONE[g.source] ? g.source : 'manual'}`)"
           >
             <Badge :tone="MEMBER_TONE[g.source] ?? 'zinc'" size="xs" class="hover:underline">{{ g.name }}</Badge>
           </RouterLink>
           <RouterLink
             v-if="(groupsOf.get((row as User).id)?.length ?? 0) > SHOWN_GROUPS"
-            :to="{ name: 'users.edit', params: { id: (row as User).id } }"
+            :to="{ name: 'users.edit', params: { id: (row as User).id }, query: returnQuery }"
             :title="(groupsOf.get((row as User).id) ?? []).slice(SHOWN_GROUPS).map((g) => g.name).join(', ')"
             :data-testid="`user-groups-more-${(row as User).id}`"
           >
@@ -932,7 +965,7 @@ function onRowAction(key: string, row: User) {
       size="sm"
       @update:model-value="(v) => (v ? null : (showDelete = null))"
     >
-      <p class="text-sm">{{ t('users.deleteConfirm', { email: showDelete?.email }) }}</p>
+      <p class="text-sm">{{ t('users.deleteConfirm', { email: personName(showDelete) }) }}</p>
       <template #footer>
         <Button variant="ghost" @click="showDelete = null">{{ t('common.cancel') }}</Button>
         <Button variant="danger" :loading="deleting" @click="confirmDelete">

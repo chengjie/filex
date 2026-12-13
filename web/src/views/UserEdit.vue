@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { organizationReturn } from '@/lib/organizationReturn';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -7,6 +8,7 @@ import { ArrowLeft, Save, KeyRound, Trash2, Database, RefreshCcw, ShieldCheck, U
 import { UsersApi } from '@/api/users';
 import { quotaApi, type QuotaSnapshot } from '@/api/quota';
 import { useUsersStore } from '@/stores/users';
+import { useCapabilitiesStore } from '@/stores/capabilities';
 import { useToastStore } from '@/stores/toast';
 import { extractError } from '@/api/client';
 import type { User, UserRole } from '@/api/types';
@@ -23,6 +25,7 @@ import QuotaField from '@/components/QuotaField.vue';
 import ResetPasswordModal from '@/components/ResetPasswordModal.vue';
 import UserRolesCard from '@/components/UserRolesCard.vue';
 import UserGroupsCard from '@/components/UserGroupsCard.vue';
+import ExternalIdentityBind from '@/components/ExternalIdentityBind.vue';
 import { RolesApi, type GroupRole, type PermissionRule } from '@/api/roles';
 import { roleName } from '@/lib/roleName';
 import Spinner from '@/components/ui/Spinner.vue';
@@ -31,6 +34,7 @@ const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const users = useUsersStore();
+const caps = useCapabilitiesStore();
 const toast = useToastStore();
 
 const id = computed(() => Number(route.params.id));
@@ -143,7 +147,7 @@ async function load() {
     savedRole.value = role.value;
   } catch (e: unknown) {
     toast.error(extractError(e, t('errors.generic')));
-    router.replace({ name: 'users' });
+    router.replace(organizationReturn(route.query, 'users'));
   } finally {
     loading.value = false;
   }
@@ -211,7 +215,7 @@ async function confirmDelete() {
   try {
     await users.remove(id.value);
     toast.success(t('users.deletedOk'));
-    router.replace({ name: 'users' });
+    router.replace(organizationReturn(route.query, 'users'));
   } catch (e: unknown) {
     toast.error(extractError(e, t('errors.generic')));
   } finally {
@@ -320,7 +324,7 @@ onMounted(() => {
         </h1>
         <p class="text-sm text-zinc-500">{{ user.email }}</p>
       </div>
-      <Button variant="ghost" size="sm" @click="router.push({ name: 'users' })">
+      <Button variant="ghost" size="sm" @click="router.push(organizationReturn(route.query, 'users'))">
         <ArrowLeft class="h-4 w-4" />
         {{ t('common.back') }}
       </Button>
@@ -382,6 +386,8 @@ onMounted(() => {
         </Button>
       </div>
     </div>
+
+    <ExternalIdentityBind v-if="caps.data.caller_admin === true && !user.sso_linked" :user-id="user.id" @changed="load" />
 
     <!-- Per-user permissions (backend internal/perm). Keyed on the SAVED
          role, not the form's: the card describes what the server holds. -->

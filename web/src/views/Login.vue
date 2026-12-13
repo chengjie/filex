@@ -37,6 +37,7 @@ import { useTenancy } from '@/composables/useTenancy';
 import { ssoRefusalKey, ssoRefusalKeyOf } from '@/lib/ssoRefusal';
 import { BrandingApi, type BrandingConfig } from '@/api/branding'; /* wiring:e1 */
 import { accentButtonStyle } from '@/lib/accentButton';
+import { filexnasWecomChoices } from '@/lib/filexnasWecom';
 import { liveTheme } from '@/lib/theme';
 import { handoffTarget, navigateTo, readHandoffFragment } from '@/lib/realmHandoff';
 import { appBase, captchaAnswerOf, CaptchaWidget, productVersionLine, useCaptcha, useCaptchaConfig } from '@brftech/filex-core';
@@ -132,8 +133,10 @@ async function askMethods(typed: string) {
 }
 onBeforeUnmount(() => methodsTimer && clearTimeout(methodsTimer));
 const ssoChoices = computed<LoginSSO[]>(() => {
-  if (realmMethods.value) return realmMethods.value.sso;
-  if (Array.isArray(caps.data.auth_sso)) return caps.data.auth_sso;
+  const choices = realmMethods.value?.sso ?? caps.data.auth_sso;
+  if (Array.isArray(choices)) {
+    return filexnasWecomChoices(choices, window.location.origin, route.query.network);
+  }
   return caps.data.auth_drivers.includes('oidc') ? [{ id: '', label: '' }] : [];
 });
 const oidcEnabled = computed(() => ssoChoices.value.length > 0);
@@ -456,7 +459,7 @@ function startOidc(c?: LoginSSO) {
     ssoPopup.start(popupUrl.value);
     return;
   }
-  window.location.href = AuthApi.oidcStartUrl('oidc', (route.query.redirect as string) || '/admin/', pick);
+  window.location.href = AuthApi.oidcStartUrl('oidc', (route.query.redirect as string) || (window.location.pathname.startsWith('/wecom/') ? '/wecom/' : window.location.pathname.startsWith('/drive/') ? '/drive/' : '/admin/'), pick);
 }
 </script>
 

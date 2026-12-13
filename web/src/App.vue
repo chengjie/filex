@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useCapabilitiesStore } from '@/stores/capabilities';
 import { completeDesktopHandoff, hasPendingHandoff, pendingHandoff, type PendingHandoff } from '@/lib/desktopHandoff';
 import { useNotificationWatcher } from '@/composables/useNotificationWatcher';
+import { isWecomEntry } from '@/lib/uiMount';
 import { onPublicPageBase } from '@/router';
 import {
   ConnectionNotice,
@@ -357,7 +358,7 @@ onMounted(async () => {
        pointer-events-none, which lets clicks through everywhere EXCEPT the
        card itself, and the card grew a row taller when the Windows portable
        download was added. Guarded by 91-install-banner-login.cy.ts. -->
-  <InstallPrompt v-if="!isPublicLink" />
+  <InstallPrompt v-if="!isPublicLink && !isWecomEntry" />
 </template>
 
 <style>

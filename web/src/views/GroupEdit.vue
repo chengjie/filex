@@ -6,7 +6,8 @@
  * hold, never changes their own membership, and never edits the SSO links
  * (an administrator's) — and a refusal comes back as a toast.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { organizationReturn } from '@/lib/organizationReturn';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, Save, Trash2, UsersRound, FolderLock, UserPlus, Info, TriangleAlert } from 'lucide-vue-next';
@@ -53,6 +54,13 @@ const ssoText = ref('');
 /** One LDAP group per line: a DN or a common name. */
 const ldapText = ref('');
 
+async function toggleEnabled() {
+  saving.value = true;
+  try { apply(await GroupsApi.setEnabled(id.value, !!detail.value?.group.filexnas_disabled)); }
+  catch (e) { toast.error(extractError(e,t('errors.generic'))); }
+  finally { saving.value=false; }
+}
+
 async function load() {
   loading.value = true;
   try {
@@ -65,12 +73,13 @@ async function load() {
     apply(d);
   } catch (e) {
     toast.error(extractError(e, t('errors.generic')));
-    router.replace({ name: 'groups' });
+    router.replace(organizationReturn(route.query, 'groups'));
   } finally {
     loading.value = false;
   }
 }
 onMounted(load);
+watch(id, load);
 
 function apply(d: GroupDetail) {
   detail.value = d;
@@ -152,6 +161,7 @@ async function save() {
 const showDelete = ref(false);
 
 // ── where it comes from (directory sync) ──
+const casdoor = computed(() => detail.value?.group.directory_id?.startsWith('casdoor:') === true);
 const synced = computed(() => !!detail.value?.group.directory_id && detail.value.group.directory_state !== 'removed');
 const removed = computed(() => detail.value?.group.directory_state === 'removed');
 const detaching = ref(false);
@@ -172,7 +182,7 @@ async function confirmDelete() {
   try {
     await GroupsApi.remove(id.value);
     toast.success(t('groups.deletedOk'));
-    router.replace({ name: 'groups' });
+    router.replace(organizationReturn(route.query, 'groups'));
   } catch (e) {
     toast.error(extractError(e, t('errors.generic')));
   } finally {
@@ -272,16 +282,17 @@ const grantColumns = computed<DataColumn<GroupGrant>[]>(() => [
     <div class="flex items-center justify-between gap-4 flex-wrap">
       <div>
         <h1 class="text-xl font-semibold flex items-center gap-2"><UsersRound class="h-5 w-5" /> {{ detail.group.name }}</h1>
+        <p v-if="detail.filexnas_ancestors?.length" class="text-sm text-zinc-500" data-testid="group-ancestor-path">{{ [...detail.filexnas_ancestors].reverse().map(g => g.name).join(' / ') }} / {{ detail.group.name }}</p>
         <p class="text-sm text-zinc-500">{{ t('groups.members', { count: detail.members.length }, detail.members.length) }}</p>
       </div>
-      <Button variant="ghost" size="sm" @click="router.push({ name: 'groups' })">
+      <Button variant="ghost" size="sm" @click="router.push(organizationReturn(route.query, 'groups'))">
         <ArrowLeft class="h-4 w-4 rtl:rotate-180" /> {{ t('common.back') }}
       </Button>
     </div>
 
     <div v-if="synced" class="card card-body text-sm flex gap-2" data-testid="group-synced">
       <Info class="h-4 w-4 shrink-0 mt-0.5 text-[var(--fe-brand)]" />
-      <p>{{ t('groups.directory.synced', { name: detail.group.directory_name }) }}</p>
+      <p>{{ t(casdoor ? 'filexnasGroup.synced' : 'groups.directory.synced', { name: detail.group.directory_name }) }}</p>
     </div>
     <div v-else-if="removed" class="card card-body text-sm space-y-2 border-amber-300 dark:border-amber-700" data-testid="group-directory-removed">
       <p class="flex gap-2"><TriangleAlert class="h-4 w-4 shrink-0 mt-0.5 text-amber-600" /> {{ t('groups.directory.removedBody', { name: detail.group.directory_name }) }}</p>
@@ -348,6 +359,13 @@ const grantColumns = computed<DataColumn<GroupGrant>[]>(() => [
       </div>
     </form>
 
+    <div v-if="auth.isAdmin" class="card card-body space-y-2" data-testid="filexnas-group-state">
+      <p>{{ t('filexnasGroup.stateHint') }}</p>
+      <p v-if="detail.group.filexnas_disabled" role="status">{{ t('filexnasGroup.disabled') }}</p>
+      <p v-if="detail.group.directory_id">{{ t('filexnasGroup.directoryManaged') }}</p>
+      <Button v-else type="button" :loading="saving" @click="toggleEnabled">{{ t(detail.group.filexnas_disabled ? 'filexnasGroup.enable' : 'filexnasGroup.disable') }}</Button>
+    </div>
+
     <!-- members -->
     <div class="card card-body space-y-3" data-testid="group-members">
       <h2 class="flex items-center gap-2 text-base font-semibold"><UserPlus class="h-4 w-4" /> {{ t('groups.membersTitle') }}</h2>
@@ -404,6 +422,7 @@ const grantColumns = computed<DataColumn<GroupGrant>[]>(() => [
     <div class="card card-body space-y-3" data-testid="group-grants">
       <h2 class="flex items-center gap-2 text-base font-semibold"><FolderLock class="h-4 w-4" /> {{ t('groups.foldersTitle') }}</h2>
       <p class="text-sm text-zinc-500 dark:text-zinc-400">{{ t('groups.foldersHint') }}</p>
+      <p v-if="detail.group.filexnas_parent_id" class="text-sm text-zinc-500" data-testid="group-hierarchy-hint">{{ t('filexnasHierarchy.hint') }}</p>
       <DataTable
         table-id="admin.groups.folders"
         :columns="grantColumns"
@@ -416,6 +435,9 @@ const grantColumns = computed<DataColumn<GroupGrant>[]>(() => [
              (components/GrantPlace.vue) -->
         <template #cell-path="{ row }">
           <GrantPlace :grant="row as GroupGrant" storage />
+          <RouterLink v-if="(row as GroupGrant).inherited_from_id" class="tbl-sub underline" :to="{ name: 'groups.edit', params: { id: (row as GroupGrant).inherited_from_id } }" data-testid="group-grant-inherited">
+            {{ t('filexnasHierarchy.inheritedFrom', { name: (row as GroupGrant).inherited_from_name }) }}
+          </RouterLink>
         </template>
         <template #cell-level="{ row }">
           <div>
@@ -427,7 +449,7 @@ const grantColumns = computed<DataColumn<GroupGrant>[]>(() => [
 
     <Modal v-model="showDelete" :title="t('common.delete')" size="sm">
       <p class="text-sm">{{ t('groups.deleteConfirm', { name: detail.group.name }) }}</p>
-      <p v-if="synced" class="text-sm text-amber-700 dark:text-amber-400 mt-2" data-testid="group-delete-synced">{{ t('groups.directory.deleteNote') }}</p>
+      <p v-if="synced" class="text-sm text-amber-700 dark:text-amber-400 mt-2" data-testid="group-delete-synced">{{ t(casdoor ? 'filexnasGroup.deleteNote' : 'groups.directory.deleteNote') }}</p>
       <template #footer>
         <Button variant="ghost" @click="showDelete = false">{{ t('common.cancel') }}</Button>
         <Button variant="danger" :loading="deleting" @click="confirmDelete">{{ t('common.yesDelete') }}</Button>

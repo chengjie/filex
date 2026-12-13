@@ -67,7 +67,6 @@ import {
   Tag,
   Trash2,
   UserCog,
-  Users,
   UsersRound,
   Webhook,
   Wrench,
@@ -170,8 +169,8 @@ export const ADMIN_NAV: AdminNavEntry[] = [
         id: 'people',
         label: 'nav.section.people',
         pages: [
-          { route: 'users', label: 'nav.users', hint: 'nav.hint.users', icon: Users },
-          { route: 'groups', label: 'nav.groups', hint: 'nav.hint.groups', icon: UsersRound },
+          { route: 'organizations', label: 'filexnasOrganizations.title', hint: 'filexnasOrganizations.hint', icon: UsersRound },
+          { route: 'directory-sync', label: 'nav.directorySync', hint: 'directorySync.subtitle', icon: RefreshCcw },
           { route: 'roles', label: 'nav.roles', hint: 'nav.hint.roles', icon: UserCog },
           { route: 'grants', label: 'nav.grants', hint: 'nav.hint.grants', icon: ShieldCheck },
           { route: 'tenants', label: 'nav.tenants', hint: 'nav.hint.tenants', icon: Building2, only: 'tenants' },

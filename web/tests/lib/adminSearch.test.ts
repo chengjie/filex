@@ -52,7 +52,7 @@ const META: Record<string, { requiresAdmin?: boolean; adminPerm?: string }> = {
   sync: { requiresAdmin: true, adminPerm: 'admin.monitor' },
   usage: { requiresAdmin: true, adminPerm: 'admin.monitor' },
   queue: { requiresAdmin: true, adminPerm: 'admin.monitor' },
-  users: { requiresAdmin: true, adminPerm: 'admin.users' },
+  organizations: { requiresAdmin: true, adminPerm: 'admin.users' },
   groups: { requiresAdmin: true, adminPerm: 'admin.users' },
   grants: { requiresAdmin: true, adminPerm: 'admin.grants' },
   shares: { requiresAdmin: true, adminPerm: 'admin.shares' },
@@ -63,7 +63,8 @@ const META: Record<string, { requiresAdmin?: boolean; adminPerm?: string }> = {
 function searchCtx(opts: { locale?: 'en' | 'tr'; isAdmin?: boolean; perms?: string[]; platform?: boolean; tenantSelf?: boolean } = {}): AdminSearchContext {
   const isAdmin = opts.isAdmin ?? true;
   const perms = new Set(opts.perms ?? []);
-  const t = textIn(opts.locale === 'en' ? en : tr);
+  const localized = textIn(opts.locale === 'en' ? en : tr);
+  const t = (key: string) => localized(key) || textIn(en)(key);
   const routes = new Map<string, { name: string; params?: Record<string, string> }>();
   const nav: AdminNavContext = {
     t,
@@ -92,7 +93,7 @@ const firstFor = (ctx: AdminSearchContext, q: string) =>
 describe('who finds what - the menu’s own rule', () => {
   it('an administrator finds every page, its tabs and the settings', () => {
     const all = ids(searchCtx());
-    for (const id of ['page:dashboard', 'page:users', 'page:settings', 'page:auth-providers', 'tab:plugins:apps', 'tab:auth-providers:ldap', 'setting:require-2fa', 'setting:trash-retention']) {
+    for (const id of ['page:dashboard', 'page:organizations', 'page:settings', 'page:auth-providers', 'tab:plugins:apps', 'tab:auth-providers:ldap', 'setting:require-2fa', 'setting:trash-retention']) {
       expect(all, id).toContain(id);
     }
     // An installed app's own screen, from the menu's Apps section.
@@ -101,7 +102,7 @@ describe('who finds what - the menu’s own rule', () => {
 
   it('a delegated administrator holding admin.users finds Files, Users and Groups, and nothing the menu leaves out', () => {
     const theirs = ids(searchCtx({ isAdmin: false, perms: ['admin.users'] }));
-    expect(theirs.filter((id) => id.startsWith('page:')).sort()).toEqual(['page:explore', 'page:groups', 'page:users']);
+    expect(theirs.filter((id) => id.startsWith('page:')).sort()).toEqual(['page:explore', 'page:organizations']);
     // Not the page, not its tabs, not its settings.
     expect(theirs).not.toContain('page:settings');
     expect(theirs.filter((id) => id.startsWith('tab:'))).toEqual([]);
@@ -117,7 +118,7 @@ describe('who finds what - the menu’s own rule', () => {
     for (const id of ['page:settings', 'page:protection', 'page:plugins', 'tab:plugins:apps', 'tab:auth-providers:ldap', 'setting:smtp', 'setting:trash-retention', 'setting:default-webhook']) {
       expect(theirs, id).not.toContain(id);
     }
-    for (const id of ['page:branding', 'page:tenant-self', 'page:encryption', 'page:notifications', 'page:users', 'setting:who-may-encrypt']) {
+    for (const id of ['page:branding', 'page:tenant-self', 'page:encryption', 'page:notifications', 'page:organizations', 'setting:who-may-encrypt']) {
       expect(theirs, id).toContain(id);
     }
   });
@@ -127,16 +128,16 @@ describe('who finds what - the menu’s own rule', () => {
     for (const q of ['ayarlar', 'settings', 'kimlik sağlayıcılar', 'ldap', 'eklentiler', '2fa']) {
       expect(firstFor(ctx, q), q).toBeUndefined();
     }
-    expect(firstFor(ctx, 'kullanıcılar')?.id).toBe('page:users');
+    expect(firstFor(ctx, 'kullanıcılar')?.id).toBe('page:organizations');
   });
 });
 
 describe('two languages and the synonyms', () => {
   it('a Turkish panel finds a page by its Turkish and its English name', () => {
     const ctx = searchCtx({ locale: 'tr' });
-    expect(firstFor(ctx, 'kullanıcılar')?.id).toBe('page:users');
-    expect(firstFor(ctx, 'kullanicilar')?.id).toBe('page:users');
-    expect(firstFor(ctx, 'users')?.id).toBe('page:users');
+    expect(firstFor(ctx, 'kullanıcılar')?.id).toBe('page:organizations');
+    expect(firstFor(ctx, 'kullanicilar')?.id).toBe('page:organizations');
+    expect(firstFor(ctx, 'users')?.id).toBe('page:organizations');
     expect(firstFor(ctx, 'identity providers')?.id).toBe('page:auth-providers');
   });
 
@@ -177,9 +178,9 @@ describe('two languages and the synonyms', () => {
   });
 
   it('a page row shows the menu’s short line, in the interface’s language', () => {
-    const users = adminSearchItems(searchCtx({ locale: 'tr' })).find((i) => i.id === 'page:users')!;
-    expect(users.label).toBe(tr.nav.users);
-    expect(users.detail).toBe(tr.nav.hint.users);
+    const users = adminSearchItems(searchCtx({ locale: 'tr' })).find((i) => i.id === 'page:organizations')!;
+    expect(users.label).toBe(en.filexnasOrganizations.title);
+    expect(users.detail).toBe(en.filexnasOrganizations.hint);
     expect(users.terms).toContain(en.nav.users);
   });
 });

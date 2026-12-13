@@ -1,6 +1,7 @@
 // Tests for src/stores/storages.ts. StoragesApi is mocked module-wide.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
+import { i18n } from '@/i18n';
 
 vi.mock('@/api/storages', () => ({
   StoragesApi: {
@@ -46,6 +47,7 @@ const fixture: StorageRef[] = [
 
 describe('stores/storages', () => {
   beforeEach(() => {
+    i18n.global.locale.value = 'en'; // Explicit language for the existing error assertions.
     setActivePinia(createPinia());
     vi.clearAllMocks();
   });

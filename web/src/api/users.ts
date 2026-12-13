@@ -44,7 +44,17 @@ export interface UserListParams {
   page_size?: number;
 }
 
+export interface ExternalIdentity {
+  issuer: string;
+  subject: string;
+}
 export const UsersApi = {
+  async identities(id: number): Promise<ExternalIdentity[]> {
+    return (await api.get<ExternalIdentity[]>(`/admin/users/${id}/identities`)).data;
+  },
+  async bindIdentity(id: number, identity: ExternalIdentity): Promise<ExternalIdentity[]> {
+    return (await api.post<ExternalIdentity[]>(`/admin/users/${id}/identities`, identity)).data;
+  },
   async list(params: UserListParams = {}): Promise<PaginatedResponse<User>> {
     // Backend handler currently returns a flat User[] array (other
     // internal callers depend on that shape). Normalize to the

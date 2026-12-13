@@ -2,6 +2,7 @@
 // so the store sees deterministic responses; we never reach axios.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
+import { i18n } from '@/i18n';
 import { AxiosError } from 'axios';
 
 vi.mock('@/api/auth', () => ({
@@ -31,6 +32,7 @@ import { i18n } from '@/i18n';
 
 describe('stores/auth', () => {
   beforeEach(() => {
+    i18n.global.locale.value = 'en'; // Explicit language for the existing error assertions.
     setActivePinia(createPinia());
     vi.clearAllMocks();
   });

@@ -1,15 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="filex">
-  <!-- Full-bleed background so the icon is safe as a maskable PWA icon:
-       all meaningful content stays inside the centre 80% safe zone. -->
-  <!-- gorunum:v1 — flat product blue (#2f6ceb, the light value of
-       the fe-primary token). Kept in step with web/public/favicon.svg,
-       web/src/components/LogoMark.vue and the theme-color meta. -->
-  <rect width="512" height="512" fill="#2f6ceb"/>
-  <!-- Folder body -->
-  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M136 168 h84 l28 34 h128 a12 12 0 0 1 12 12 v130 a12 12 0 0 1 -12 12 H136 a12 12 0 0 1 -12 -12 V180 a12 12 0 0 1 12 -12 z" fill="#ffffff" fill-opacity="0.14"/>
-  </g>
-  <!-- "fx" wordmark, centred -->
-  <text x="256" y="322" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif"
-        font-size="150" font-weight="700" fill="#ffffff" letter-spacing="-6">fx</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 32 32" role="img" aria-label="FilexNAS">
+  <!-- Full bleed background; cloud and tray fit inside the maskable safe circle. -->
+  <rect width="32" height="32" fill="#2f6ceb" />
+    <path d="M10 19a4 4 0 0 1-.6-7.95 6.75 6.75 0 0 1 12.9.95A3.5 3.5 0 0 1 22 19Z" fill="#fff" />
+    <path d="M8 22v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
 </svg>

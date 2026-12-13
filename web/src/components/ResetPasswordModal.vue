@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { personName } from '@brftech/filex-core';
 // The one "reset this account's password" dialog. The user list and the user
 // detail page each used to carry their own copy, and the copies drifted: the
 // list's asked "Delete user …?" above a Confirm button (issue #25), the detail
@@ -16,7 +17,7 @@ import Button from '@/components/ui/Button.vue';
 import Modal from '@/components/ui/Modal.vue';
 import CopyButton from '@/components/ui/CopyButton.vue';
 
-const props = defineProps<{ user: Pick<User, 'id' | 'email'> | null }>();
+const props = defineProps<{ user: Pick<User, 'id' | 'email'> & Partial<Pick<User, 'display_name' | 'username'>> | null }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
@@ -61,7 +62,7 @@ function close() {
     @close="close"
   >
     <p v-if="!password" class="text-sm" data-testid="user-reset-question">
-      {{ t('users.resetPasswordConfirm', { email: user?.email }) }}
+      {{ t('users.resetPasswordConfirm', { email: personName(user) }) }}
     </p>
     <div v-else class="space-y-2">
       <p class="text-sm text-zinc-600 dark:text-zinc-400">
