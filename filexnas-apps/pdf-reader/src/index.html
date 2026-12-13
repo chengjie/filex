@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PDF Reader</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <header>
+      <strong id="filename">PDF Reader</strong
+      ><span id="readonly" data-i="readonly"></span>
+    </header>
+    <nav aria-label="PDF controls">
+      <button
+        id="sidebarToggle"
+        data-i="sidebar"
+        aria-expanded="false"
+      ></button>
+      <button id="prev" data-i="prev"></button
+      ><input
+        id="page"
+        type="number"
+        min="1"
+        value="1"
+        aria-label="Page"
+      /><span id="total">/ 0</span><button id="next" data-i="next"></button>
+      <select id="zoom" aria-label="Zoom">
+        <option value="page-width" data-i="fit"></option>
+        <option value="page-fit" data-i="fitPage"></option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+        <option value="3">300%</option>
+      </select>
+      <button id="rotate" data-i="rotate"></button
+      ><button id="mode" data-i="single" aria-pressed="false"></button>
+      <div id="searchForm" role="search">
+        <input
+          id="query"
+          type="search"
+          data-placeholder="search"
+          aria-label="Search document"
+        /><button id="findNext" type="button" data-i="find"></button
+        ><button id="findPrev" type="button" data-i="prevMatch"></button
+        ><output id="matches" aria-live="polite"></output>
+      </div>
+    </nav>
+    <div id="status" role="status">
+      <span id="message"></span><button id="cancel" data-i="cancel"></button>
+    </div>
+    <main>
+      <aside id="sidebar" hidden>
+        <div class="tabs">
+          <button id="outlineTab" data-i="outline"></button
+          ><button id="thumbTab" data-i="thumbs"></button>
+        </div>
+        <div id="outline"></div>
+        <div id="thumbs" hidden></div>
+      </aside>
+      <section id="document">
+        <div id="viewerContainer" tabindex="0" aria-label="PDF document">
+          <div id="viewer" class="pdfViewer"></div>
+        </div>
+      </section>
+    </main>
+    <dialog id="passwordDialog">
+      <div id="passwordForm">
+        <label for="password" id="passwordLabel"></label
+        ><input id="password" type="password" autocomplete="off" required />
+        <div>
+          <button id="unlock" type="button" data-i="unlock"></button
+          ><button type="button" id="passwordCancel" data-i="cancel"></button>
+        </div>
+      </div>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

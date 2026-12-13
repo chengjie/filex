@@ -1,0 +1,41 @@
+{
+  "manifest_version": 1,
+  "name": "filexnas-pdf-reader",
+  "version": "0.1.0",
+  "filex": ">=0.57.3",
+  "label": { "en": "PDF Reader", "zh": "PDF 阅读器" },
+  "description": {
+    "en": "Read PDFs with continuous scrolling, search, selectable text and document navigation. Read only, with no external services.",
+    "zh": "只读 PDF 阅读器，支持连续滚动、搜索、文字选择与文档导航，无外部服务。"
+  },
+  "languages": ["en", "zh"],
+  "permissions": ["files:read"],
+  "permission_reasons": {
+    "files:read": {
+      "en": "Read only the PDF you open.",
+      "zh": "读取你打开的 PDF 文件。"
+    },
+    "ui:package-fetch": {
+      "en": "Load bundled PDF rendering resources; no external network.",
+      "zh": "加载应用自带的 PDF 渲染资源，不访问外网。"
+    },
+    "ui:wasm-eval": {
+      "en": "Decode PDF images with bundled PDF.js decoders.",
+      "zh": "使用自带 PDF.js 解码器解析 PDF 图片。"
+    }
+  },
+  "ui": {
+    "bundle": { "url": "ui.zip", "sha256": "BUILD_GENERATED" },
+    "package_fetch": true,
+    "csp": ["wasm-unsafe-eval"]
+  },
+  "views": [
+    {
+      "id": "reader",
+      "placement": "viewer",
+      "ui": "index.html",
+      "applies": { "ext": ["pdf"] },
+      "label": { "en": "PDF Reader", "zh": "PDF 阅读器" }
+    }
+  ]
+}
