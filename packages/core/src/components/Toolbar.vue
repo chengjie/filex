@@ -197,6 +197,7 @@ const emit = defineEmits<{
   (e: 'open-advanced-search', v: string): void;
   (e: 'new-folder'): void;
   (e: 'upload'): void;
+  (e: 'upload-folder'): void;
   (e: 'refresh'): void;
   (e: 'go-up'): void;
   (e: 'action', key: string): void;
@@ -1137,6 +1138,17 @@ function onMoreSelect(a: ContextAction) {
       >
         <!-- eslint-disable-next-line vue/no-v-html — static markup from lib/actionIcons -->
         <span class="fe-icon" aria-hidden="true" v-html="actionIconSvg('upload')"></span>
+      </button>
+
+      <button
+        v-if="navEnabled === false && !atVirtualRoot && canWrite !== false"
+        type="button"
+        class="fe-btn"
+        :title="t('upload.folder')"
+        @click="emit('upload-folder')"
+      >
+        <span class="fe-icon" aria-hidden="true" v-html="actionIconSvg('new-folder')"></span>
+        <span class="fe-btn__label">{{ t('upload.folder') }}</span>
       </button>
 
       <!-- gorunum:v1-selbar — the selection's actions used to be a row of

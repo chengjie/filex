@@ -117,6 +117,7 @@ export interface UploadOptions {
    * (upload_staged.go → Commit).
    */
   commitQuery?: Record<string, string>;
+  expect?: string;
   chunkSize?: number;
   onProgress?: (job: UploadJob) => void;
   onDone?: (job: UploadJob, result: UploadResult) => void;
@@ -464,7 +465,7 @@ export function useUploadChunked(
       // ── commit ──────────────────────────────────────────────────────────
       job.status = 'committing';
       report();
-      const commitQs = new URLSearchParams(opts.commitQuery ?? {}).toString();
+      const commitQs = new URLSearchParams({ ...opts.commitQuery, ...(opts.expect ? { expect: opts.expect } : {}) }).toString();
       const result = await api.jsonFetch<UploadResult>(
         `${base}/${encodeURIComponent(uploadId)}/commit${commitQs ? `?${commitQs}` : ''}`,
         { method: 'POST' },

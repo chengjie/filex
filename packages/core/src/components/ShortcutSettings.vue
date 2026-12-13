@@ -180,7 +180,7 @@ function onClose() {
 </script>
 
 <template>
-  <Modal :open="open" :title="t('shortcuts.settings.title')" size="lg" :theme="theme" @close="onClose">
+  <Modal :close-label="t('overlay.close')" :open="open" :title="t('shortcuts.settings.title')" size="lg" :theme="theme" @close="onClose">
     <div class="fe-shortset">
       <div class="fe-shortset__topbar">
         <p class="fe-shortset__hint">{{ t('shortcuts.settings.hint') }}</p>

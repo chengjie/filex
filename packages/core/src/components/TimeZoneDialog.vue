@@ -86,7 +86,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Modal :open="open" :title="t('tz.title')" size="md" :theme="theme" @close="emit('close')">
+  <Modal :close-label="t('overlay.close')" :open="open" :title="t('tz.title')" size="md" :theme="theme" @close="emit('close')">
     <div class="fe-tzdialog" data-testid="fe-tz-dialog">
       <label class="fe-tzdialog__label" :for="inputId">{{ t('tz.label') }}</label>
       <TimeZonePicker

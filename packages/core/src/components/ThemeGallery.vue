@@ -67,7 +67,7 @@ const DEFAULT_ID = DEFAULT_THEME_ID;
 </script>
 
 <template>
-  <Modal :open="open" :title="t('theme.title')" size="lg" :theme="theme" @close="emit('close')">
+  <Modal :close-label="t('overlay.close')" :open="open" :title="t('theme.title')" size="lg" :theme="theme" @close="emit('close')">
     <div class="fe-thememode" role="group" :aria-label="t('theme.mode.label')">
       <span class="fe-thememode__label">{{ t('theme.mode.label') }}</span>
       <div class="fe-thememode__seg">

@@ -534,7 +534,7 @@ const candidateCols = computed<ColumnId[]>(() => {
      ordinary folder every row shares one location and the column would be a
      wall of the same string. */
   if (props.showParentPath) out.push('location');
-  out.push('owner', 'modified', 'size');
+  out.push('owner', 'updated_by', 'modified', 'size');
   if (props.starEnabled !== false && (!!props.apiBase || props.apiBase === '')) out.push('star');
   return out;
 });
@@ -576,6 +576,13 @@ const columns = computed<DataColumn<FileNode>[]>(() => [
     class: 'fe-list__col--owner',
     format: props.trash ? deleterLabel : ownerLabel,
     title: props.trash ? deleterTitle : ownerTitle,
+  },
+  {
+    id: 'updated_by',
+    label: t('col.updated_by'),
+    class: 'fe-list__col--owner fe-list__col--updater',
+    format: updaterLabel,
+    title: updaterLabel,
   },
   {
     id: 'modified',
@@ -726,6 +733,14 @@ watch(
  * a file the scanner found in the bucket, and most rows on a mounted storage
  * are exactly that. Leaving the cell blank there would read as "we failed to
  * look it up", which is a different and false statement. */
+function updaterLabel(n: FileNode): string {
+  if (n.last_actor_self === true) return t('owner.you');
+  if (typeof n.last_actor_id !== 'number') return t('owner.system');
+  return typeof n.last_actor_name === 'string' && n.last_actor_name
+    ? n.last_actor_name
+    : t('owner.unknown');
+}
+
 function ownerLabel(n: FileNode): string {
   if (ownedByViewer(n)) return t('owner.you');
   if (ownerIdOf(n) === null) return t('owner.system');

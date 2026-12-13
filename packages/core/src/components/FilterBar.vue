@@ -150,6 +150,7 @@ const emit = defineEmits<{
      wires one handler for each rather than one per menu. */
   (e: 'new-folder'): void;
   (e: 'upload'): void;
+  (e: 'upload-folder'): void;
   (e: 'paste'): void;
   (e: 'select-all'): void;
 }>();
@@ -303,7 +304,8 @@ function openSortMenu(): void {
  */
 const actionRows = computed(() => [
   { key: 'new-folder', label: t('toolbar.new_folder'), disabled: props.canWrite === false },
-  { key: 'upload', label: t('toolbar.upload'), disabled: props.canWrite === false },
+  { key: 'upload', label: t('drive.new.upload'), disabled: props.canWrite === false },
+  { key: 'upload-folder', label: t('upload.folder'), disabled: props.canWrite === false },
   { key: 'paste', label: t('ctx.paste'), disabled: !props.canPaste || props.canWrite === false },
   { key: 'sep', label: '', divider: true, disabled: true },
   { key: 'select-all', label: t('shortcuts.select_all'), disabled: false },
@@ -313,6 +315,7 @@ function runAction(key: string): void {
   close(true);
   if (key === 'new-folder') emit('new-folder');
   else if (key === 'upload') emit('upload');
+  else if (key === 'upload-folder') emit('upload-folder');
   else if (key === 'paste') emit('paste');
   else if (key === 'select-all') emit('select-all');
 }

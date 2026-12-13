@@ -27,6 +27,7 @@
  * (`gorunum:v2-share`). A scoped style block here is silently dropped in the
  * web-component build — see web/tests/api/scopedStyles.test.ts.
  */
+import BulkGrantPicker from './BulkGrantPicker.vue';
 import { ref, onMounted, onBeforeUnmount, computed, inject, watch } from 'vue';
 import type { FileApi, Grant, GroupSuggestion, UserSuggestion } from '../composables/useFileApi';
 import type { ShareDownloadCommand, ShareInfo } from '../types/FileNode';
@@ -79,6 +80,7 @@ const props = defineProps<{
    * theirs to see.
    */
   initialTab?: 'perms' | 'share' | 'drop';
+  standalone?: boolean;
   /**
    * Can outgoing mail be sent right now (`capabilities.mail.ready`)? `false`
    * only when the server SAID so — absent (an older server) keeps the "Send
@@ -117,7 +119,12 @@ const emit = defineEmits<{ (e: 'close'): void }>();
    and groups: no link, no file request (lib/storageRoot). Decided from the
    path, so every host that opens it there gets the same dialog. */
 const atStorageRoot = computed(() => isStorageRootPath(props.path));
-const mayShare = computed<SharingHeld>(() => sharingAtTarget(props.path, props.sharing ?? ALL_SHARING));
+const mayShare = computed<SharingHeld>(() => {
+  const held = sharingAtTarget(props.path, props.sharing ?? ALL_SHARING);
+  if (!props.standalone) return held;
+  const section = atStorageRoot.value ? 'perms' : (props.initialTab ?? 'share');
+  return { links: held.links && section === 'share', users: held.users && section === 'perms', uploadLinks: held.uploadLinks && section === 'drop' };
+});
 
 /**
  * "Send by email", when mail cannot be sent — the owner's rule for a missing
@@ -152,7 +159,9 @@ const titleTile = computed(() => {
   });
 });
 const dialogTitle = computed(() =>
-  atStorageRoot.value
+  props.standalone
+    ? t(props.initialTab === 'drop' ? 'access.section.drop' : props.initialTab === 'perms' || atStorageRoot.value ? 'access.separate.permissions' : 'access.separate.share')
+    : atStorageRoot.value
     ? t('access.title_storage', { name: pathParts.value.name })
     : t('access.title', { name: pathParts.value.name }),
 );
@@ -160,6 +169,7 @@ const dialogTitle = computed(() =>
 type Section = 'link' | 'people' | 'drop';
 const open = ref<Record<Section, boolean>>({ link: false, people: false, drop: false });
 function toggleSection(s: Section) {
+  if (busy.value) return;
   open.value = { ...open.value, [s]: !open.value[s] };
 }
 const canManage = ref(false); // owner/admin → can see the grants section
@@ -173,6 +183,7 @@ const storageRbac = ref(true);
 const email = ref('');
 const level = ref<'viewer' | 'editor' | 'owner'>('viewer');
 const busy = ref(false);
+const bulkMode = ref(true);
 const notice = ref('');
 const noAccount = ref(false);
 /* #191 (the maintainers' rule, 2026-10-08): the language a mail to somebody
@@ -393,7 +404,7 @@ async function reloadShares() {
   }
 }
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') emit('close');
+  if (e.key === 'Escape' && !busy.value) emit('close');
 }
 onMounted(async () => {
   // surucu:d1 — the caller's entry point decides which section opens with the
@@ -412,7 +423,7 @@ onMounted(async () => {
   else if (props.initialTab === 'perms' || atStorageRoot.value) open.value = { ...open.value, people: true };
   document.addEventListener('keydown', onKey);
   await reload();
-  if (!atStorageRoot.value) await reloadShares();
+  if (!atStorageRoot.value && (mayShare.value.links || mayShare.value.uploadLinks)) await reloadShares();
 });
 onBeforeUnmount(() => {
   if (searchTimer) clearTimeout(searchTimer);
@@ -991,20 +1002,20 @@ async function nativeShare(body: SheetWords | null) {
 </script>
 
 <template>
-  <div class="fx-perm-overlay fe-share__scrim" @click.self="emit('close')">
+  <div class="fx-perm-overlay fe-share__scrim" @click.self="!busy && emit('close')">
     <!-- ⚠ `fx-perm-modal` is kept alongside the new class: e2e/shots/capture.mjs
          and the embedders' own harnesses address the dialog by it. -->
-    <div class="fx-perm-modal fe-share" role="dialog" aria-modal="true" :aria-label="dialogTitle">
+    <div class="fx-perm-modal fe-share" :class="{ 'fe-share--bulk': bulkMode && open.people }" role="dialog" aria-modal="true" :aria-label="dialogTitle">
       <header class="fe-share__head">
         <span class="fe-share__tile" aria-hidden="true" v-html="titleTile"></span>
         <div class="fe-share__headtext">
           <h3 class="fe-share__title">{{ dialogTitle }}</h3>
           <span class="fe-share__path" :title="path">
             <template v-if="atStorageRoot">{{ t('access.ui.whole_storage') }}</template>
-            <bdi v-else>{{ pathParts.adapter }}</bdi>
+            <bdi v-else>{{ standalone ? path : pathParts.adapter }}</bdi>
           </span>
         </div>
-        <button type="button" class="fe-share__close" :aria-label="t('access.close')" :title="t('access.close')" @click="emit('close')">
+        <button type="button" class="fe-share__close" :aria-label="t('access.close')" :title="t('access.close')" :disabled="busy" @click="emit('close')">
           <span aria-hidden="true" v-html="actionIconSvg('close')"></span>
         </button>
       </header>
@@ -1234,7 +1245,7 @@ async function nativeShare(body: SheetWords | null) {
               type="button"
               class="fe-share__sechead"
               :aria-expanded="open.people ? 'true' : 'false'"
-              data-testid="share-people-toggle"
+              v-if="!standalone" data-testid="share-people-toggle"
               @click="toggleSection('people')"
             >
               <svg class="fe-share__caret" :class="{ 'is-open': open.people }" viewBox="0 0 24 24" fill="none"
@@ -1253,7 +1264,10 @@ async function nativeShare(body: SheetWords | null) {
               <div v-if="err" class="fe-share__warn">{{ err }}</div>
               <p v-if="loading" class="fe-share__hint">{{ t('access.ui.loading') }}</p>
               <template v-else>
-                <div class="fe-share__add" data-testid="share-add-person">
+                <BulkGrantPicker v-if="bulkMode || standalone" :direct-add="standalone" :key="path" :api="api" :path="path" :locale="localeCode" :disabled="addBlocked" @busy="busy = $event" @updated="r => { direct = r.direct; inherited = r.inherited; storageRbac = r.storage_rbac; }" />
+                <button v-if="bulkMode && !standalone" type="button" class="fe-share__linkbtn" data-testid="share-bulk-toggle" :disabled="busy" @click="bulkMode = !bulkMode; noAccount = false; groupOwnerAsk = null; showSuggest = false">{{ t(bulkMode ? 'access.bulk.single' : 'access.bulk.open') }}</button>
+                <button v-if="!bulkMode && !standalone" type="button" class="fe-share__linkbtn" data-testid="share-bulk-toggle" :disabled="busy" @click="bulkMode = !bulkMode; noAccount = false; groupOwnerAsk = null; showSuggest = false">{{ t(bulkMode ? 'access.bulk.single' : 'access.bulk.open') }}</button>
+                <div v-if="!bulkMode && !standalone" class="fe-share__add" data-testid="share-add-person">
                   <div class="fe-share__emailwrap">
                     <input v-model="email" type="email" class="fe-share__input" autocomplete="off"
                       :disabled="addBlocked"
@@ -1556,7 +1570,7 @@ async function nativeShare(body: SheetWords | null) {
       </div>
 
       <footer class="fe-share__foot">
-        <button type="button" class="fe-share__btn fe-share__btn--primary" data-testid="share-done" @click="emit('close')">
+        <button type="button" class="fe-share__btn fe-share__btn--primary" data-testid="share-done" :disabled="busy" @click="emit('close')">
           {{ t('access.done') }}
         </button>
       </footer>

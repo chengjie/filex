@@ -93,3 +93,24 @@ export function anchorUnderEndEdge(
   const offset = Math.min(Math.max(flush, gutter), viewport.width - width - gutter);
   return { top: `${top}px`, [side]: `${Math.round(offset)}px`, width: `${Math.round(width)}px`, maxHeight };
 }
+
+/** A bottom rail's menu opens beside the button, aligned to its bottom. */
+export function anchorBesideEndEdge(
+  rect: { bottom: number; right: number; left: number },
+  viewport: { width: number; height: number },
+  opts: AnchorOptions = {},
+) {
+  const gutter = opts.gutter ?? 8;
+  const width = Math.max(0, Math.min(opts.width ?? 210, viewport.width - gutter * 2));
+  const edge = opts.dir === 'rtl' ? viewport.width - rect.left : rect.right;
+  const offset = Math.max(gutter, Math.min(edge + (opts.gap ?? 6), viewport.width - width - gutter));
+  const bottomEdge = Math.max(gutter, Math.min(rect.bottom, viewport.height - gutter));
+  return {
+    bottom: `${Math.round(viewport.height - bottomEdge)}px`,
+    [opts.dir === 'rtl' ? 'right' : 'left']: `${Math.round(offset)}px`,
+    width: `${Math.round(width)}px`,
+    minWidth: '0px',
+    maxHeight: `${Math.max(0, Math.round(bottomEdge - gutter))}px`,
+    overflowY: 'auto' as const,
+  };
+}

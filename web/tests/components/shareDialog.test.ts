@@ -57,6 +57,7 @@ function fakeApi(opts: { perms?: 'owner' | 'forbidden'; rbac?: boolean; shares?:
       addr === 'known@example.com' ? { found: true, user: { id: 7, role: 'user' } } : { found: false },
     ),
     searchUsers: vi.fn(async () => ({ users: [] })),
+    searchGroups: vi.fn(async () => ({ groups: [{ id: 4, name: 'Finance' }] })),
   };
   return { api: api as unknown as FileApi, calls, live: () => shares };
 }
@@ -152,6 +153,7 @@ describe('one of everything', () => {
     const w = dialog({ api });
     await flushPromises();
     await w.get('[data-testid="share-people-toggle"]').trigger('click');
+    await w.get('[data-testid="share-bulk-toggle"]').trigger('click');
     const input = w.get('[data-testid="share-add-person"] input');
     await input.setValue('stranger@example.com');
     await input.trigger('keyup.enter');
@@ -178,6 +180,7 @@ describe('nothing it cannot deliver (#21)', () => {
     const w = dialog({ api, perm: 'owner', canConfigure: true });
     await flushPromises();
     await w.get('[data-testid="share-people-toggle"]').trigger('click');
+    await w.get('[data-testid="share-bulk-toggle"]').trigger('click');
     expect(w.get('[data-testid="share-rbac-off"]').text()).toBe(en['access.ui.rbac_off_here']);
     expect(en['access.ui.rbac_off_here']).not.toMatch(/\bdisk\b/i);
     const add = w.get('[data-testid="share-add-person"]');
@@ -204,6 +207,7 @@ describe('nothing it cannot deliver (#21)', () => {
     const w = dialog({ api, perm: 'owner', canConfigure: false });
     await flushPromises();
     await w.get('[data-testid="share-people-toggle"]').trigger('click');
+    await w.get('[data-testid="share-bulk-toggle"]').trigger('click');
     expect(w.find('[data-testid="share-rbac-off"]').exists()).toBe(false);
     expect((w.get('[data-testid="share-add-person"] input').element as HTMLInputElement).disabled).toBe(false);
     w.unmount();
@@ -291,6 +295,39 @@ describe('what the server decides about a new link (#210)', () => {
     const body = (api.createShare as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as Record<string, unknown>;
     expect(body.expires_in).toBe(7 * 86400);
     expect(body).not.toHaveProperty('expires_at');
+    w.unmount();
+  });
+});
+
+describe('independent sharing entry points', () => {
+  it('keeps permissions open through selection, blur and add; Escape remains an explicit close', async () => {
+    const { api, calls } = fakeApi();
+    const w = dialog({ api, standalone: true, initialTab: 'perms' });
+    await new Promise(r => setTimeout(r, 220)); await flushPromises();
+    expect(w.get('[data-testid="bulk-picker"]').isVisible()).toBe(true);
+    expect(w.find('[data-testid="bulk-picker-toggle"]').exists()).toBe(false);
+    await w.get('[data-testid="bulk-search"]').trigger('focusout', { relatedTarget: document.body });
+    await w.get('[data-testid="bulk-target-group:4"]').setValue(true);
+    window.dispatchEvent(new Event('blur')); await flushPromises();
+    await w.get('[data-testid="bulk-add"]').trigger('pointerdown');
+    expect(w.get('[data-testid="bulk-picker"]').isVisible()).toBe(true);
+    await w.get('[data-testid="bulk-add"]').trigger('click'); await flushPromises();
+    expect(calls.addPermission).toBe(1);
+    expect(w.emitted('close')).toBeUndefined();
+    expect(w.get('[data-testid="bulk-picker"]').isVisible()).toBe(true);
+    await w.get('[data-testid="bulk-search"]').trigger('keydown', { key: 'Escape' });
+    expect(w.emitted('close')).toHaveLength(1);
+    w.unmount();
+  });
+  it.each(['share', 'drop', 'perms'] as const)('shows only %s while preserving the original controls', async initialTab => {
+    const { api } = fakeApi();
+    const w = dialog({ api, standalone: true, initialTab }); await flushPromises();
+    expect(w.find('[data-testid="share-lead"]').exists()).toBe(initialTab === 'share');
+    expect(w.find('[data-testid="share-drop"]').exists()).toBe(initialTab === 'drop');
+    expect(w.find('[data-testid="share-people"]').exists()).toBe(initialTab === 'perms');
+    expect(w.find('[data-testid="share-bulk-toggle"]').exists()).toBe(false);
+    if (initialTab === 'drop') expect(w.find('[data-testid="drop-pin-switch"]').exists()).toBe(true);
+    if (initialTab === 'perms') { expect(api.listShares).not.toHaveBeenCalled(); expect(w.find('[data-testid="bulk-add"]').exists()).toBe(true); }
     w.unmount();
   });
 });

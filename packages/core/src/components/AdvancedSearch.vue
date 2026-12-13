@@ -609,7 +609,7 @@ function submit() {
 </script>
 
 <template>
-  <Modal
+  <Modal :close-label="t('overlay.close')"
     :open="open"
     :title="t('advsearch.title')"
     size="lg"

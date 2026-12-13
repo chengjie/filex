@@ -103,7 +103,7 @@ function submit() {
 </script>
 
 <template>
-  <Modal :open="open" :title="t('e2e.recover.title')" size="sm" @close="emit('close')">
+  <Modal :close-label="t('overlay.close')" :open="open" :title="t('e2e.recover.title')" size="sm" @close="emit('close')">
     <div class="fe-e2e-recover">
       <p v-if="nothingAvailable" class="fe-e2e-recover__none">
         {{ t('e2e.recover.none') }}

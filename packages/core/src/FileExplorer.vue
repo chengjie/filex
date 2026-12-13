@@ -77,6 +77,7 @@ import { underApiBase } from './lib/appBase';
 import { provideTableEnv } from './lib/tableEnv';
 import { gateOnService } from './lib/serviceGate';
 import { isOfficeExt } from './lib/serverRules';
+import { previewModeForExt } from './lib/previewMode';
 import { canShareAny, sharingHeld, type SharingHeld } from './lib/sharingHeld';
 import {
   managesStorageRoot,
@@ -91,6 +92,10 @@ import { publicLinksOff } from './lib/e2eLinks';
 import { opFailure, requestFailure, sayFailure, serverWords } from './lib/errorWords';
 import { jobOpenOf } from './lib/jobOpen'; /* filex #78 - a finished job's `open` */
 import { resolveUiProfile } from './lib/uiProfile';
+import { FolderUploadError } from './lib/folderUpload';
+import { collectDirectory, selectedFolderFiles, type DirectoryHandle } from './lib/folderSelection';
+import { useFolderUpload } from './composables/useFolderUpload';
+import FolderUploadModal from './modals/FolderUploadModal.vue';
 import RecentlyOpened from './components/RecentlyOpened.vue';
 import {
   EMPTY_FILTERS,
@@ -2549,7 +2554,15 @@ async function openAppTarget(p: {
     await onPluginAction(pluginActionKey(action), [node]);
     return true;
   }
-  if (!p.view) return false;
+  if (!p.view) {
+    const file = files.value.find((f) => sameRowPath(f.path, p.path));
+    if (!file) {
+      flashToast(t('plugin.output_missing'));
+      return false;
+    }
+    openNode(file);
+    return true;
+  }
   // A `page` view is never listed in `views[]` (only inspector/home are), so
   // its placement is learned from an action that opens it. Nothing else
   // knows, and guessing "page" for everything would take a dialog-sized
@@ -2606,14 +2619,15 @@ async function onSurfaceOpen(plugin: string, req: { path: string; action?: strin
   const storageName = sep === -1 ? '' : req.path.slice(0, sep);
   const rel = stripAdapter(req.path).replace(/^\/+|\/+$/g, '');
   const slash = rel.lastIndexOf('/');
-  const dirRel = slash === -1 ? '' : rel.slice(0, slash);
+  const folderOnly = !req.action && !req.view && req.path.endsWith('/');
+  const dirRel = folderOnly ? rel : slash === -1 ? '' : rel.slice(0, slash);
   const target = multiStorageRoot.value && storageName ? (dirRel ? `${storageName}/${dirRel}` : storageName) : dirRel;
   try {
     await load(target);
   } catch {
     /* the folder may be gone; the screen below still tries the file */
   }
-  await openAppTarget({ plugin, action: req.action, view: req.view, path: req.path });
+  if (!folderOnly) await openAppTarget({ plugin, action: req.action, view: req.view, path: req.path });
 }
 
 /**
@@ -3066,6 +3080,9 @@ function openDraftsFromNewDocument(): void {
 // Upload
 const uploadJobs = ref<UploadJob[]>([]);
 const fileInputEl = ref<HTMLInputElement | null>(null);
+const folderInputEl = ref<HTMLInputElement | null>(null);
+let folderPickerTarget = '';
+
 
 // Modals
 const showNewFolder = ref(false);
@@ -4328,8 +4345,19 @@ function folderLabelOf(path: string): string {
   const e2eLabel = e2eNames.segmentLabel(qualify(p));
   return e2eLabel ?? seg;
 }
+async function openPermissionSource(path: string) {
+  activePane.value = 'main';
+  const target = permTarget.value;
+  showPerm.value = false;
+  await load(multiStorageRoot.value ? wireToVirtual(path) : path.split('://')[1] || '');
+  if (!target) return;
+  permTarget.value = { ...target, path, basename: wireBasename(path) || path.split('://')[0], type: 'dir', extension: '', size: 0 };
+  permInitialTab.value = 'perms';
+  showPerm.value = true;
+}
 function onInspectorManage(n: FileNode) {
   permTarget.value = n;
+  permInitialTab.value = 'perms';
   showPerm.value = true;
 }
 /* === /koru:k1 === */
@@ -6481,21 +6509,6 @@ function openNode(n: FileNode) {
   void markRecent(n);
 }
 
-const VIEW_DEFAULT_EXTS = new Set<string>([
-  'drawio', 'dio',
-  'pdf', 'epub', 'ipynb', 'tiff', 'tif', 'psd',
-  'mmd', 'mermaid',
-  'glb', 'gltf', 'obj', 'stl', 'fbx', '3ds',
-  'zip', 'rar', '7z', 'tar', 'gz', 'tgz',
-  'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'svg', 'heic',
-  'mp4', 'webm', 'mov', 'mkv', 'm4v', 'ogv',
-  'mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac', 'opus',
-]);
-
-function previewModeForExt(ext: string): 'view' | 'edit' {
-  if (isOfficeExt(ext) || VIEW_DEFAULT_EXTS.has(ext)) return 'view';
-  return 'edit';
-}
 
 /** A restore on its way. A folder is moved back object by object on an
  *  object store: minutes, and a second press met "something already has that
@@ -7136,12 +7149,12 @@ function gateByPermissions(list: ContextAction[], sel: FileNode[]): ContextActio
   if (sel.length > 0 && sel.every((n) => vault.isVaultRow(n))) return list;
   const paths = sel.map((n) => n.path);
   return list.map((a) => {
-    // Share opens a dialog with three kinds of sharing in it; it is offered
-    // when one of them can be used HERE — and a file takes no file request.
+    // Each independent entry uses the same capability as its original section.
     if (a.key === 'access') {
-      const dirs = sel.length > 0 && sel.every((n) => n.type === 'dir');
-      return canShareAny(sharingAt(paths), dirs) ? a : { ...a, hidden: true };
+      return sharingAt(paths).links ? a : { ...a, hidden: true };
     }
+    if (a.key === 'file-permissions') return sharingAt(paths).users ? a : { ...a, hidden: true };
+    if (a.key === 'file-request') return sharingAt(paths).uploadLinks ? a : { ...a, hidden: true };
     const needs = ACTION_PERMS[a.key];
     // Any one of the listed permissions is enough (paste is a copy or a move).
     return needs && !needs.some((p) => permHeldAt(p, paths)) ? { ...a, hidden: true } : a;
@@ -7230,10 +7243,6 @@ function selectionActionListAll(sel: FileNode[]): ContextAction[] {
   const w = permCanEdit(p) && !selReadOnly(sel);
   // Unified "Paylaş / İzinler" popup: public share link (editor+) + per-user
   // permissions (owner-only, decided inside the modal).
-  // Unified "Paylaş / İzinler" popup carries the public share link, per-user
-  // permissions AND the folder-only "Dosya İste" (file-drop) tab — the user
-  // picks the action from inside the modal, so there's no separate button.
-  const accessLabel = t('shortcuts.share'); // the same words the shortcut list uses
   /* ⚠ "Open" on an office document IS "open in ONLYOFFICE": every path it
    * takes (the standalone editor tab, the desktop's host window, the in-page
    * modal) ends at the document server. With none configured it used to open
@@ -7286,11 +7295,13 @@ function selectionActionListAll(sel: FileNode[]): ContextAction[] {
        cannot share the thing they are looking at. */
     {
       key: 'access',
-      label: accessLabel,
+      label: t('access.separate.share'),
       hidden: !any || !w || publicLinksOff(sel, e2eActive.value) /* wiring:e2 - never for an encrypted folder or anything in it, the folder's own row included (lib/e2eLinks; the server answers 409 E2E_ENCRYPTED) */,
       disabled: !single,
       title: single ? undefined : t('ctx.access.one_only'),
     },
+    { key: 'file-permissions', icon: 'access', label: t('access.separate.permissions'), hidden: !any || !w || publicLinksOff(sel, e2eActive.value) || (single && (sel[0].perm || dirPerm.value) !== 'owner' && !callerAdmin.value), disabled: !single },
+    { key: 'file-request', icon: 'request-files', label: t('access.section.drop'), hidden: !any || !w || !sel.every(n => n.type === 'dir') || publicLinksOff(sel, e2eActive.value), disabled: !single },
     { key: 'details', label: t('ctx.details'), hidden: !any } /* koru:k1 */,
     /* wiring:e2 convert — encrypt a folder that already exists, in place.
        wiring:e2 policy — offered where the policy lets this account encrypt
@@ -7539,9 +7550,12 @@ async function dispatchItemAction(key: string, targets: FileNode[]) {
       if (ds && targets[0]) void ds.reveal(keepRemoteOf(targets[0]));
       break;
     }
+    case 'file-permissions':
+    case 'file-request':
     case 'access':
       if (targets[0]) {
         permTarget.value = targets[0];
+        permInitialTab.value = key === 'file-permissions' ? 'perms' : key === 'file-request' ? 'drop' : 'share';
         showPerm.value = true;
       }
       break;
@@ -8424,6 +8438,68 @@ function onFilePicked(ev: Event) {
   void uploadFiles(list);
 }
 
+function folderErrorText(error: unknown): string {
+  return error instanceof FolderUploadError ? t(error.key) : failureText(error);
+}
+
+// The batch uses the upstream transport directly so a rejected upload stays a
+// failed batch row; legacyUpload/chunkedUpload intentionally consume errors for
+// their own per-file operation rows.
+async function uploadFolderFile(file: File, target: string, expect: string, progress: (percent: number) => void) {
+  if (chunked.shouldChunk(file)) {
+    try {
+      await chunked.uploadFile({ path: target, file, expect, onProgress: job => progress(job.percent) });
+      return;
+    } catch (error) {
+      if (!isStagedUnsupported(error)) throw error;
+    }
+  }
+  await api.uploadMultipart(target, [file], progress, { expect });
+}
+const folderTransfer = useFolderUpload({ index: api.index, newFolder: api.newFolder, upload: uploadFolderFile }, async () => {
+  await load();
+  await splitPaneRef.value?.reload();
+});
+
+function triggerFolderUpload() {
+  if (folderTransfer.resumeExisting()) return;
+  const inSplit = paneIsActive.value;
+  const path = inSplit ? (splitPaneRef.value?.getPath() ?? '') : currentPath.value;
+  if (inSplit ? !path || !permCanEdit(splitPaneRef.value?.dirPerm()) : !canWriteHere.value || atVirtualRoot.value || trashActive.value) {
+    flashToast(t('toast.read_only'));
+    return;
+  }
+  if (!inSplit && e2eActive.value) {
+    flashToast(t('upload.folder_encrypted'));
+    return;
+  }
+  const target = qualify(path);
+  const picker = (window as Window & { showDirectoryPicker?: () => Promise<DirectoryHandle> }).showDirectoryPicker;
+  if (picker) {
+    // Invoke while the click's user activation is live, before any await.
+    const selected = picker.call(window);
+    void folderTransfer.start(async signal => collectDirectory(await selected, signal), target);
+    return;
+  }
+  if (!folderInputEl.value || !('webkitdirectory' in folderInputEl.value)) {
+    flashToast(t('upload.folder_unsupported'));
+    return;
+  }
+  folderPickerTarget = target;
+  flashToast(t('upload.folder_picker_empty'));
+  folderInputEl.value.click();
+}
+
+function onFolderPicked(ev: Event) {
+  const input = ev.target as HTMLInputElement;
+  const list = Array.from(input.files ?? []);
+  input.value = '';
+  const target = folderPickerTarget;
+  folderPickerTarget = '';
+  if (!list.length || !target) return;
+  void folderTransfer.start(async () => selectedFolderFiles(list), target);
+}
+
 async function uploadFiles(list: File[], dest?: string, opts: { reload?: boolean; batch?: UploadBatch } = {}) {
   if (list.length === 0) return;
   // The files as handed: a batch that is larger than this call (a dropped
@@ -8755,6 +8831,18 @@ function onDragOver(ev: DragEvent) {
     ev.preventDefault();
   }
 }
+function tryFolderDrop(ev: DragEvent, target: string): boolean {
+  if (!target || !isExternalFileDrag(ev) || !ev.dataTransfer) return false;
+  const sources = takeDrop(ev.dataTransfer);
+  if (!sources.some(source => source.kind === 'entry' && source.entry.isDirectory)) return false;
+  ev.preventDefault();
+  ev.stopPropagation();
+  dragCounter.value = 0;
+  dragOver.value = false;
+  void uploadDrop(sources, target);
+  return true;
+}
+
 function onDropUpload(ev: DragEvent) {
   /* wiring:d1 — dropping from the split pane onto the main pane's empty space
      = transfer into the current folder (items from the same folder stay a
@@ -8799,6 +8887,7 @@ function onDropUpload(ev: DragEvent) {
     flashToast(t('toast.read_only_here'));
     return;
   }
+  if (atVirtualRoot.value || trashActive.value) return;
   // #94 — taken NOW, before anything awaits: once the event is over the
   // DataTransfer is empty. A dropped folder is its entry (walked later), never
   // the File `files` holds for it (Safari's zip of it, Firefox's empty file,
@@ -9454,6 +9543,24 @@ watch(
 /* === /wiring:c2 === */
 /* wiring:c3 — operations center store + failed-upload retry */
 const opsCenter = useOperations();
+watch([folderTransfer.batch, folderTransfer.attempt], () => {
+  const batch = folderTransfer.batch.value;
+  if (!batch) { opsCenter.sync('folder-upload', []); return; }
+  const total = batch.entries.length;
+  const done = batch.entries.filter(e => e.status === 'done' || e.status === 'skipped').length;
+  const failed = batch.entries.filter(e => e.status === 'error').length;
+  opsCenter.sync('folder-upload', [{
+    input: {
+      id: folderTransfer.attempt.value, kind: 'upload', name: `${t('upload.folder')} · ${batch.target}`,
+      status: batch.running ? 'running' : failed || batch.cancelled ? 'error' : 'done',
+      percent: total ? done / total * 100 : 100, doneCount: done, totalCount: total,
+      error: failed ? t('upload.folder_failed_count', { count: failed }) : batch.cancelled ? t('upload.folder_stopped') : null,
+      cancellable: batch.running, retryable: !batch.running && folderTransfer.remaining.value,
+    },
+    actions: { cancel: folderTransfer.stop, retry: () => { void folderTransfer.run(); } },
+  }]);
+});
+
 
 /**
  * Retry a failed upload from the operations center. The failed row is already
@@ -12079,6 +12186,7 @@ function closeRecoveryKey() {
       @open-language="showLanguage = true /* #275 */"
       @new-folder="showNewFolder = true"
       @upload="triggerUpload"
+      @upload-folder="triggerFolderUpload"
       @refresh="refreshAll /* gorunum:v2-topbar */"
       @go-up="goUp"
       @action="onToolbarAction"
@@ -12172,6 +12280,7 @@ function closeRecoveryKey() {
       @open-tag="loadTagView"
       @open-storage="openNavStorage"
       @upload="triggerUpload"
+      @upload-folder="triggerFolderUpload"
       @new-folder="showNewFolder = true"
       @open-connections="openConnections"
       @open-tokens="openTokens"
@@ -12294,6 +12403,7 @@ function closeRecoveryKey() {
       @display-order="(nodes: FileNode[]) => (displayOrder = nodes)"
       @item-drag-start="(n: FileNode, ev: DragEvent) => onPaneItemDragStart('main', n, ev)"
       @item-drop-into="onItemDropInto"
+      @external-drop="tryFolderDrop"
       @transfer="onPaneTransfer"
       @update:view-mode="(v: ViewMode) => (viewMode = v)"
       @update:filters="setDriveFilters"
@@ -12302,6 +12412,7 @@ function closeRecoveryKey() {
       @crumb-drop="onCrumbDropInto"
       @new-folder="showNewFolder = true"
       @upload="triggerUpload"
+      @upload-folder="triggerFolderUpload"
       @paste="onToolbarAction('paste') /* surucu:d1-actions — through the SAME
              handler the right-click menu and the toolbar use */"
       @select-all="selection.selectAll()"
@@ -12942,6 +13053,7 @@ function closeRecoveryKey() {
       @display-order="(nodes: FileNode[]) => (splitDisplayOrder = nodes)"
       @item-drag-start="(n: FileNode, ev: DragEvent) => onPaneItemDragStart('split', n, ev)"
       @item-drop-into="onItemDropInto"
+      @external-drop="tryFolderDrop"
       @transfer="onPaneTransfer"
       @update:view-mode="setPaneViewMode"
       @update:filters="(v: DriveFilters) => (splitFilters = v)"
@@ -12949,6 +13061,7 @@ function closeRecoveryKey() {
       @crumb-drop="onCrumbDropInto"
       @new-folder="showNewFolder = true"
       @upload="triggerUpload"
+      @upload-folder="triggerFolderUpload"
       @paste="onToolbarAction('paste')"
       @select-all="splitSelection.selectAll()"
       @clear-filters="splitFilters = { ...EMPTY_FILTERS }"
@@ -13385,7 +13498,7 @@ function closeRecoveryKey() {
          how much space. "Empty the trash?" with no quantity is a question
          nobody can actually answer, and this is the last screen before the
          bytes are gone for good. -->
-    <Modal
+    <Modal :close-label="t('overlay.close')"
       :open="showTrashConfirm"
       :title="t('trash.empty_confirm_title')"
       size="sm"
@@ -13576,6 +13689,8 @@ function closeRecoveryKey() {
       :locale="locale"
       :share-max-ttl-days="shareMaxTtlDays"
       :initial-tab="permInitialTab /* surucu:d1 */"
+      standalone
+      @manage-source="openPermissionSource"
       :mail-ready="capabilitiesData?.mail?.ready"
       :short-links="capabilitiesData?.short_links?.available === true"
       :can-configure="callerAdmin"
@@ -13745,6 +13860,30 @@ function closeRecoveryKey() {
       multiple
       class="fe__file-input"
       @change="onFilePicked"
+    />
+
+    <FolderUploadModal
+      :open="folderTransfer.open.value"
+      :locale="locale"
+      :batch="folderTransfer.batch.value"
+      :scanning="folderTransfer.scanning.value"
+      :scan-error="folderTransfer.scanError.value"
+      :conflict="folderTransfer.conflict.value"
+      :error-text="folderErrorText"
+      @close="folderTransfer.close"
+      @stop="folderTransfer.stop"
+      @retry="folderTransfer.run"
+      @forget="folderTransfer.forget"
+      @decide="folderTransfer.decide"
+    />
+
+    <input
+      ref="folderInputEl"
+      type="file"
+      webkitdirectory
+      multiple
+      class="fe__file-input"
+      @change="onFolderPicked"
     />
 
     <transition name="fe-toast">

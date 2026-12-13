@@ -106,7 +106,7 @@ function done() {
 <template>
   <!-- No backdrop close, and ESC only lands once the box is ticked: the key
        cannot be shown again, so an accidental dismissal is data loss. -->
-  <Modal :open="open" :title="title" size="sm" :close-on-backdrop="false" @close="done">
+  <Modal :close-label="t('overlay.close')" :open="open" :title="title" size="sm" :close-on-backdrop="false" @close="done">
     <div class="fe-e2e-rk">
       <p class="fe-e2e-rk__lead">
         {{ lead }}

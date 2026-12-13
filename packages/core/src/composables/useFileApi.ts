@@ -238,6 +238,7 @@ export interface UserSearchResponse {
 
 /** A group the caller could share with (GET /api/files/permissions/groups). */
 export interface GroupSuggestion {
+  parent_id?: number;
   id: number;
   name: string;
   description?: string;
@@ -641,10 +642,11 @@ export function useFileApi(config: ExplorerConfig, options: FileApiOptions = {})
     return jsonFetch<UserSearchResponse>(permissionsUrl('/users') + '?q=' + encodeURIComponent(q));
   }
   /** Groups matching q; an empty list from a server without groups. */
-  async function searchGroups(q: string): Promise<{ groups: GroupSuggestion[] }> {
+  async function searchGroups(q: string, tree = false): Promise<{ groups: GroupSuggestion[] }> {
     try {
-      return await jsonFetch<{ groups: GroupSuggestion[] }>(permissionsUrl('/groups') + '?q=' + encodeURIComponent(q));
-    } catch {
+      return await jsonFetch<{ groups: GroupSuggestion[] }>(permissionsUrl('/groups') + '?q=' + encodeURIComponent(q) + (tree ? '&tree=1' : ''));
+    } catch (e) {
+      if (tree) throw e;
       return { groups: [] };
     }
   }

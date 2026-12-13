@@ -2200,7 +2200,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Modal
+  <Modal :close-label="t('overlay.close')"
     :open="open"
     size="xl"
     :title="file?.basename || ''"

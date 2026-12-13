@@ -12,6 +12,11 @@ import { acceptableLocale, hasLocale, normalizeLocaleCode } from '../lib/uiLocal
  */
 const FALLBACK: LocaleCode = 'en';
 
+/** Compatibility for filexnas callers; normalization uses the upstream registry. */
+export function normalizeLocale(value?: string | null): LocaleCode | undefined {
+  return value && hasLocale(value) ? normalizeLocaleCode(value) : undefined;
+}
+
 /**
  * Resolve the locale to render in.
  *

@@ -49,6 +49,23 @@ function fakeApi(server: FakeStagedServer): FileApi {
 const config: ExplorerConfig = { apiBase: 'https://filex.test', chunkSize: CHUNK };
 
 describe('staged upload (browser)', () => {
+  it('passes the selected overwrite precondition to the staged commit', async () => {
+    const server = new FakeStagedServer();
+    const restore = installXHR(server);
+    try {
+      const api = fakeApi(server);
+      const jsonFetch = api.jsonFetch;
+      const commits: string[] = [];
+      api.jsonFetch = ((url: string, init?: RequestInit) => {
+        if (url.includes('/commit')) commits.push(new URL(url).searchParams.get('expect') ?? '');
+        return jsonFetch(url.split('?')[0], init);
+      }) as typeof api.jsonFetch;
+      const up = useUploadChunked({ chunkSize: CHUNK } as ExplorerConfig, api, memoryStorage());
+      await up.uploadFile({ path: 'main://docs', file: makeFile(pattern(CHUNK + 1)), expect: '23:1700000000000' });
+      expect(commits).toEqual(['23:1700000000000']);
+    } finally { restore(); }
+  });
+
   let server: FakeStagedServer;
   let restoreXHR: () => void;
 
@@ -57,6 +74,22 @@ describe('staged upload (browser)', () => {
     restoreXHR = installXHR(server);
   });
   afterEach(() => restoreXHR());
+
+  it('uploads on HTTP when crypto.randomUUID is unavailable', async () => {
+    const getRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto);
+    vi.stubGlobal('crypto', { getRandomValues });
+    try {
+      const data = pattern(CHUNK * 2 + 100);
+      const up = useUploadChunked(config, fakeApi(server), memoryStorage());
+      const res = await up.uploadFile({ path: 'main://docs', file: makeFile(data) });
+      expect(res.node_id).toBe(7);
+      expect(server.commitCalls).toBe(1);
+      const id = [...server.sessions.keys()][0];
+      expect(Array.from(server.assembled(id))).toEqual(Array.from(data));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it('chunks a large file onto the staged protocol and commits it', async () => {
     const data = pattern(CHUNK * 2 + 1000);

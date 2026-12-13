@@ -2,7 +2,7 @@
 // the notification bell (packages/core/src/lib/anchoredPanel.ts).
 import { describe, expect, it } from 'vitest';
 
-import { anchorUnderEndEdge, fixedViewport, refElement } from '@brftech/filex-core/src/lib/anchoredPanel';
+import { anchorBesideEndEdge, anchorUnderEndEdge, fixedViewport, refElement } from '@brftech/filex-core/src/lib/anchoredPanel';
 
 describe('anchorUnderEndEdge', () => {
   it('hangs 6px under the button, flush with its right edge', () => {
@@ -101,5 +101,27 @@ describe('fixedViewport', () => {
     withRoot(0, 0, () => {
       expect(fixedViewport()).toEqual({ width: window.innerWidth, height: window.innerHeight });
     });
+  });
+});
+
+describe('bottom sidebar account menu', () => {
+  it('opens inside the viewport beside the bottom-left button', () => {
+    const at = anchorBesideEndEdge({ left: 6.5, right: 56.5, bottom: 968 }, { width: 1440, height: 980 });
+    expect(at.left).toBe('63px');
+    expect(at.bottom).toBe('12px');
+    expect(at.maxHeight).toBe('960px');
+    expect(at.right).toBeUndefined();
+  });
+
+  it('mirrors the sidebar in RTL and clamps a short, narrow viewport', () => {
+    const at = anchorBesideEndEdge({ left: 1383.5, right: 1433.5, bottom: 968 }, { width: 1440, height: 980 }, { dir: 'rtl' });
+    expect(at.right).toBe('63px');
+    expect(at.left).toBeUndefined();
+    const small = anchorBesideEndEdge({ left: 6, right: 56, bottom: 100 }, { width: 200, height: 100 });
+    expect(small.left).toBe('8px');
+    expect(small.width).toBe('184px');
+    expect(small.bottom).toBe('8px');
+    expect(small.maxHeight).toBe('84px');
+    expect(small.overflowY).toBe('auto');
   });
 });

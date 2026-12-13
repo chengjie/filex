@@ -9684,8 +9684,29 @@ filex-explorer {
 .fe-share__row > .fe-share__url {
   flex: 1 1 auto;
 }
-.fe-share__row--dim {
-  color: var(--fe-text-muted);
+.fe-share__accesslist { border-top: 1px solid var(--fe-border-soft); padding-top: var(--fe-gap-xs); }
+.fe-share__accessrow { min-height: 80px; padding: 14px 0; gap: 12px; color: var(--fe-text); }
+.fe-share__accessrow + .fe-share__accessrow { border-top: 1px solid var(--fe-border-soft); }
+.fe-share__accessrow .fe-share__av { width: 40px; height: 40px; background: color-mix(in srgb, var(--fe-primary) 10%, var(--fe-bg)); color: var(--fe-primary); }
+.fe-share__av--group svg { width: 65%; height: 65%; }
+.fe-share__identity { flex: 1 1 auto; min-width: 0; }
+.fe-share__nameline { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fe-share__nameline > .fe-share__person { flex: 0 1 auto; font-weight: 500; }
+.fe-share__kind { flex: 0 0 auto; border-radius: 5px; background: var(--fe-bg-hover); color: var(--fe-text-muted); font-size: var(--fe-text-xs); padding: 1px 6px; }
+.fe-share__groupsource { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: var(--fe-text-xs); }
+.fe-share__sourceprefix { color: var(--fe-text-muted); }
+.fe-share__sourcepath { min-width: 0; overflow-wrap: anywhere; font-size: inherit; }
+.fe-share__groupsource > .fe-share__linkbtn { padding: 0; text-align: start; color: var(--fe-primary); }
+.fe-share__groupdetails > .fe-share__from { display: block; margin-top: 5px; white-space: normal; }
+.fe-share__searchwrap > .fe-share__input { padding-inline-start: 34px; }
+.fe-share__searchicon { position: absolute; inset-inline-start: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--fe-text-muted); pointer-events: none; }
+.fe-share__searchicon svg { width: 100%; height: 100%; }
+.fe-share__suggest li[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.fe-share__suggest li:focus-visible { outline: 2px solid var(--fe-primary); }
+@media (max-width: 480px) {
+  .fe-share__accessrow { gap: 8px; }
+  .fe-share__accessrow .fe-share__av { width: 32px; height: 32px; }
+  .fe-share__nameline { flex-wrap: wrap; gap: 4px; }
 }
 .fe-share__empty {
   margin: 0;
@@ -16727,6 +16748,50 @@ filex-explorer {
 }
 /* === /fix/264-stacked-table === */
 
+/* Filexnas: batch targets inside the existing share dialog. Shared with WC. */
+.fe-share__bulk-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--fe-gap-sm); }
+.fe-share__bulk-option { display: flex; align-items: center; gap: var(--fe-gap-sm); padding: 7px 8px; min-height: 36px; overflow-wrap: anywhere; border-radius: var(--fe-radius-sm); }
+.fe-share__bulk-path { overflow-wrap: anywhere; }
+.fe-share__bulk .fe-share__inviterow { flex-wrap: wrap; }
+
+/* Keep the recipient picker compact inside the original share dialog. */
+.fe-share--bulk { width: min(640px, calc(100vw - 32px)); }
+.fe-share__bulk-add { display: flex; align-items: center; gap: var(--fe-gap-sm); flex-wrap: wrap; }
+.fe-share__bulk-trigger { flex: 1 1 220px; justify-content: space-between; }
+.fe-share__bulk-picker, .fe-share__bulk-preview { padding: 14px; border: 1px solid var(--fe-border-soft); border-radius: var(--fe-radius-md); background: var(--fe-bg-elev); }
+.fe-share__bulk-tabs { display: flex; gap: var(--fe-gap-sm); margin-block: 10px; }
+.fe-share__bulk-tabs [aria-pressed="true"], .fe-share__bulk-option.is-selected { background: var(--fe-primary-soft); color: var(--fe-primary); }
+.fe-share__bulk-tabs [aria-pressed="true"] { border-color: var(--fe-primary); }
+.fe-share__bulk-options { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+.fe-share__bulk-option input { flex: 0 0 auto; accent-color: var(--fe-primary); width: 16px; height: 16px; }
+.fe-share__bulk-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--fe-gap-sm); margin-top: 8px; }
+.fe-share__bulk-footer .fe-share__hint { flex: 1; margin: 0; }
+.fe-share__bulk-footer .fe-share__btn { flex: 0 0 auto; }
+.fe-share__bulk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fe-share__bulk-chip { font: inherit; font-size: var(--fe-text-sm); color: var(--fe-primary); background: var(--fe-primary-soft); border: 1px solid var(--fe-border-soft); border-radius: var(--fe-radius-sm); padding: 4px 8px; cursor: pointer; }
+.fe-share__bulk-preview { margin-top: 12px; }
+.fe-share__bulk + .fe-share__linkbtn { margin-block: 10px; font-size: var(--fe-text-sm); }
+@media (max-width: 500px) { .fe-share__bulk-add { align-items: stretch; } .fe-share__bulk-trigger { flex-basis: 100%; } .fe-share__bulk-footer { flex-wrap: wrap; } }
+
+.fe-share__bulk-tree-row { display: flex; align-items: center; }
+.fe-share__bulk-tree-row .fe-share__bulk-option { flex: 1; min-width: 0; }
+.fe-share__bulk-arrow { width: 24px; flex: 0 0 24px; padding: 2px; border: 0; background: transparent; color: var(--fe-text-muted); }
+
+/* Standalone permissions: a persistent form, with selection before action. */
+.fe-share__bulk--direct .fe-share__bulk-tabs { margin-top: 0; }
+.fe-share__bulk--direct .fe-share__bulk-options { height: 208px; margin-top: var(--fe-gap-sm); }
+.fe-share__bulk--direct .fe-share__bulk-selection { padding-block: var(--fe-gap-sm); }
+.fe-share__bulk--direct .fe-share__bulk-chips { max-height: 96px; overflow-y: auto; overscroll-behavior: contain; }
+.fe-share__bulk-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; overflow-wrap: anywhere; text-align: start; }
+.fe-share__bulk-level { display: grid; gap: var(--fe-gap-xs); }
+.fe-share__bulk-level .fe-share__hint { margin: 0; }
+.fe-share__bulk--direct .fe-share__bulk-add { justify-content: space-between; align-items: flex-start; padding-bottom: var(--fe-gap); border-bottom: 1px solid var(--fe-border-soft); }
+.fe-share__bulk--direct .fe-share__bulk-option { cursor: pointer; }
+.fe-share__bulk--direct .fe-share__bulk-option:hover { background: var(--fe-primary-soft); }
+@media (max-width: 500px) {
+  .fe-share__bulk--direct .fe-share__bulk-options { height: 176px; }
+  .fe-share__bulk--direct .fe-share__bulk-add > .fe-share__btn { width: 100%; justify-content: center; }
+}
 /* === CodeEditor (components/CodeEditor.vue): a box of source code === */
 .fe-code-editor {
   border: 1px solid var(--fe-border);

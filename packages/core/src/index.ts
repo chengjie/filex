@@ -927,7 +927,7 @@ export {
 } from './composables/useMonacoLoader';
 
 // ——— Locale catalogue (consumers may merge their own keys) ———
-export { messages, tr, en, resolveLocale, detectLocale } from './locales';
+export { messages, tr, en, resolveLocale, detectLocale, normalizeLocale } from './locales';
 
 /* wiring:c1 — theme registry + gallery (hosts can list/apply themes programmatically) */
 export {
@@ -1364,3 +1364,5 @@ export {
   resolveUiProfile,
 } from './lib/uiProfile';
 export type { UiProfile } from './lib/uiProfile';
+
+export { previewModeForExt } from './lib/previewMode';

@@ -349,7 +349,7 @@ function choose(): void {
 </script>
 
 <template>
-  <Modal
+  <Modal :close-label="t('overlay.close')"
     :open="open"
     :title="dialogTitle"
     size="md"

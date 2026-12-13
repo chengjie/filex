@@ -161,6 +161,7 @@ describe('the share dialog draws only what the account may make', () => {
     const w = dialog({ api: api as unknown as FileApi, sharing: { links: false, uploadLinks: true, users: true } });
     await flushPromises();
     await w.get('[data-testid="share-people-toggle"]').trigger('click');
+    await w.get('[data-testid="share-bulk-toggle"]').trigger('click');
     await w.get('[data-testid="share-add-person"] input').setValue('nobody@example.com');
     await w.get('[data-testid="share-add-person"] .fe-share__btn--primary').trigger('click');
     await flushPromises();
@@ -221,8 +222,10 @@ describe('the details panel', () => {
 describe('the explorer wires every door to the one answer', () => {
   const src = readFileSync(path.resolve(__dirname, '../../../packages/core/src/FileExplorer.vue'), 'utf8');
 
-  it('Share is gated on the kinds that apply to the selection, not on any sharing permission', () => {
-    expect(src).toMatch(/if \(a\.key === 'access'\)[\s\S]{0,300}canShareAny\(sharingAt\(paths\), dirs\)/);
+  it('each separate entry is gated on its own sharing capability', () => {
+    expect(src).toMatch(/if \(a\.key === 'access'\)[\s\S]{0,100}sharingAt\(paths\)\.links/);
+    expect(src).toMatch(/if \(a\.key === 'file-permissions'\) return sharingAt\(paths\)\.users/);
+    expect(src).toMatch(/if \(a\.key === 'file-request'\) return sharingAt\(paths\)\.uploadLinks/);
     expect(src).not.toMatch(/access: \['share\.links', 'share\.upload_links', 'share\.users'\]/);
   });
 

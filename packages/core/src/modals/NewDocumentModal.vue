@@ -567,7 +567,7 @@ async function create() {
 </script>
 
 <template>
-  <Modal
+  <Modal :close-label="t('overlay.close')"
     :open="open"
     :title="t('newdoc.title')"
     size="lg"

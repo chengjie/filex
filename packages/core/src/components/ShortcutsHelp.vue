@@ -44,7 +44,7 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <Modal :open="open" :title="t('shortcuts.title')" size="md" @close="emit('close')">
+  <Modal :close-label="t('overlay.close')" :open="open" :title="t('shortcuts.title')" size="md" @close="emit('close')">
     <div class="fe-shortcuts">
       <section v-for="g in groups" :key="g.key" class="fe-shortcuts__group">
         <h3 class="fe-shortcuts__heading">{{ t(g.key) }}</h3>

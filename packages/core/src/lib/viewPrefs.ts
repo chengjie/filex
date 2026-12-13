@@ -84,7 +84,7 @@ export type ViewMode = 'list' | 'grid' | 'gallery';
  * kısabilir olmalıyım"). The star is a control, not a value: not hideable, not
  * resizable, pinned last beside the row menu.
  */
-export type ColumnId = 'name' | 'type' | 'location' | 'owner' | 'modified' | 'remaining' | 'size' | 'star';
+export type ColumnId = 'name' | 'type' | 'location' | 'owner' | 'updated_by' | 'modified' | 'remaining' | 'size' | 'star';
 
 // ── per-folder memory ─────────────────────────────────────────────────
 
@@ -555,6 +555,7 @@ export const COLUMNS: readonly ColumnSpec[] = [
   { id: 'type', width: 88, min: 64, max: 220, hideable: true, resizable: true },
   { id: 'location', width: 160, min: 80, max: 420, hideable: true, resizable: true },
   { id: 'owner', width: 104, min: 72, max: 260, hideable: true, resizable: true },
+  { id: 'updated_by', width: 104, min: 72, max: 260, hideable: true, resizable: true },
   { id: 'modified', width: 160, min: 96, max: 300, hideable: true, resizable: true },
   /* The Trash only: how long an item has left before it is purged. */
   { id: 'remaining', width: 112, min: 80, max: 220, hideable: true, resizable: true },

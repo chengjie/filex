@@ -292,6 +292,7 @@ const emit = defineEmits<{
   (e: 'display-order', nodes: FileNode[]): void;
   (e: 'item-drag-start', node: FileNode, ev: DragEvent): void;
   (e: 'item-drop-into', target: FileNode, ev: DragEvent): void;
+  (e: 'external-drop', ev: DragEvent, target: string): void;
   /** A drop on the pane background / a crumb: the host owns move-vs-copy. */
   (e: 'transfer', p: { sources: string[]; targetWire: string; originWire?: string }): void;
   (e: 'update:viewMode', v: ViewMode): void;
@@ -301,6 +302,7 @@ const emit = defineEmits<{
   (e: 'crumb-drop', adapterPath: string, ev: DragEvent): void;
   (e: 'new-folder'): void;
   (e: 'upload'): void;
+  (e: 'upload-folder'): void;
   (e: 'paste'): void;
   (e: 'select-all'): void;
   (e: 'clear-filters'): void;
@@ -791,6 +793,7 @@ function onBgDragLeave() {
 
 function onBgDrop(ev: DragEvent) {
   dropBg.value = false;
+  if (!hasInternalDrag(ev) && !atVirtualRoot.value) emit('external-drop', ev, paneWire.value);
   if (!acceptDrag(ev) || atVirtualRoot.value) return;
   handleDropPayload(ev, paneWire.value);
 }
@@ -974,6 +977,7 @@ watch(panePath, () => {
       @update:value="(v: DriveFilters) => { emit('activate'); emit('update:filters', v); }"
       @new-folder="emit('activate'); emit('new-folder')"
       @upload="emit('activate'); emit('upload')"
+      @upload-folder="emit('activate'); emit('upload-folder')"
       @paste="emit('activate'); emit('paste')"
       @select-all="emit('activate'); emit('select-all')"
     />

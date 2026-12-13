@@ -31,7 +31,7 @@
  * and `open` is a state we can actually observe — the thing a menu button must
  * not lie about in `aria-expanded`.
  */
-import { computed, ref } from 'vue';
+import { computed, ref, type CSSProperties } from 'vue';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/vue';
 
 import { localeTag } from '../composables/useLocale';
@@ -42,7 +42,7 @@ import { localeTag } from '../composables/useLocale';
  * are drawn from the explorer's own vocabulary (stroked, 24×24,
  * `currentColor`), and never from an emoji or a second icon library. */
 import { actionIconSvg } from '../lib/actionIcons';
-import { anchorUnderEndEdge, fixedViewport, refElement } from '../lib/anchoredPanel';
+import { anchorBesideEndEdge, anchorUnderEndEdge, fixedViewport, refElement } from '../lib/anchoredPanel';
 import type { AccountAction, AccountPerson } from '../lib/accountMenu';
 import { dirOfElement } from '../lib/direction';
 import { personName } from '../lib/personName';
@@ -50,6 +50,8 @@ import { productVersionLine } from '../lib/productVersion';
 import ProductVersion from './ProductVersion.vue';
 
 const props = defineProps<{
+  /** A bottom sidebar needs a menu beside it, opening upward. */
+  sidePanel?: boolean;
   /** The rows, in order. */
   actions: AccountAction[];
   /** Who is signed in — a name, an address and a picture, any of them absent. */
@@ -95,7 +97,7 @@ const label = computed(() => displayName.value || props.fallbackLabel);
 
 /* ── where the teleported panel goes ─────────────────────────────────── */
 const btnEl = ref<InstanceType<typeof MenuButton> | null>(null);
-const pos = ref<{ top: string; right?: string; left?: string }>({ top: '0px', right: '0px' });
+const pos = ref<CSSProperties>({ top: '0px', right: '0px' });
 
 /**
  * Recorded from the button, not from the panel: the panel does not exist until
@@ -107,6 +109,10 @@ function syncPos() {
   const el = refElement(btnEl.value);
   const r = el?.getBoundingClientRect();
   if (!r) return;
+  if (props.sidePanel) {
+    pos.value = anchorBesideEndEdge(r, fixedViewport(), { dir: dirOfElement(el) });
+    return;
+  }
   // ⚠ RTL: flush with the avatar's END edge — its left one in RTL.
   const { top, right, left } = anchorUnderEndEdge(
     r,
@@ -168,7 +174,7 @@ function syncPos() {
       >
         <MenuItems
           class="fx-acctmenu"
-          :style="{ top: pos.top, right: pos.right, left: pos.left }"
+          :style="pos"
           data-testid="explore-account-menu"
         >
           <!-- The signed-in identity, as a heading rather than a row: it is

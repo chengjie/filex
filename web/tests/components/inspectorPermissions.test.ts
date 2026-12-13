@@ -21,7 +21,7 @@ function panel() {
   const w = mount(InspectorPanel, { attachTo: document.body, props: { api: api as never, nodes: [node], dirLabel: 'Another folder', dirCount: 1, dirPerm: 'owner', heldIn: 'Supply', locale: 'en' } });
   return { w, api };
 }
-describe('inspector permission recipients', () => {
+describe('inspector permission recipients and entry point', () => {
   it('names groups and users in their own identity spaces, including unnamed groups', async () => {
     const { w, api } = panel(); await flushPromises();
     expect(api.listPermissions).toHaveBeenCalledWith(node.path);
@@ -34,6 +34,13 @@ describe('inspector permission recipients', () => {
     expect(rows[3].get('.fe-inspector__person-sub').text()).toContain(en['inspector.people.inherited']);
     expect(rows[4].get('.fe-inspector__person-sub').text()).toContain(en['inspector.people.inherited']);
     expect(w.text()).not.toContain('#undefined');
+    w.unmount();
+  });
+  it('manages the displayed folder even when the inspector holds a previous selection', async () => {
+    const { w } = panel(); await flushPromises();
+    const button = w.get('[data-testid="inspector-people"]').findAll('button').find(b => b.text() === en['inspector.people.manage'])!;
+    await button.trigger('click');
+    expect(w.emitted('manage-permissions')).toEqual([[node]]);
     w.unmount();
   });
 });

@@ -187,11 +187,7 @@ const props = withDefaults(defineProps<{
    * make a folder (the modal offers the encrypted variant from inside itself),
    * and ask somebody else for files.
    *
-   * There is no "Upload folder" entry here. A folder DROPPED onto the
-   * explorer is made again, folders and all (FileExplorer uploadDrop,
-   * lib/dropUpload, #94); a picker for a whole folder would have to go the
-   * same way, never through the flat `File[]` upload - an entry that quietly
-   * flattens someone's folder into one heap is worse than no entry.
+   * Folder upload preserves relative paths through the shared upload pipeline.
    */
   /** Offer "Request files" in that menu — a folder we may write to and share. */
   canRequestFiles?: boolean;
@@ -241,6 +237,7 @@ const emit = defineEmits<{
   (e: 'open-storage', name: string): void;
   (e: 'open-root'): void;
   (e: 'upload'): void;
+  (e: 'upload-folder'): void;
   (e: 'new-folder'): void;
   (e: 'new-document'): void;
   (e: 'open-connections'): void;
@@ -464,6 +461,7 @@ const newActions = computed<ContextAction[]>(() => {
        came out flat-grey on one machine and full-colour on another, at a weight
        that matched nothing beside it. */
     { key: 'upload', label: t('drive.new.upload'), disabled: !writable.value },
+    { key: 'upload-folder', icon: 'new-folder', label: t('upload.folder'), disabled: !writable.value },
     { key: 'new-folder', label: t('drive.new.folder'), disabled: !writable.value },
   ];
   // belge:n1 — DROPPED rather than disabled when unavailable, unlike
@@ -501,6 +499,7 @@ function openNewMenu() {
 
 function onNewSelect(a: ContextAction) {
   if (a.key === 'upload') emit('upload');
+  else if (a.key === 'upload-folder') emit('upload-folder');
   else if (a.key === 'new-document') emit('new-document');
   else if (a.key === 'new-folder') emit('new-folder');
   else if (a.key === 'request-files') emit('request-files');

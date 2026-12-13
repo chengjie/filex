@@ -37,6 +37,7 @@ describe('sharing with a group', () => {
     });
     await flushPromises();
 
+    if (!w.find('[data-testid="share-add-person"]').exists()) await w.get('[data-testid="share-bulk-toggle"]').trigger('click');
     const input = w.get('[data-testid="share-add-person"] input');
     await input.setValue('fin');
     await input.trigger('input');
@@ -68,6 +69,7 @@ describe('sharing with a group', () => {
       attachTo: document.body,
     });
     await flushPromises();
+    await w.get('[data-testid="share-bulk-toggle"]').trigger('click');
     const offerFinance = async () => {
       const input = w.get('[data-testid="share-add-person"] input');
       await input.setValue('fin');
@@ -151,6 +153,7 @@ describe('the access level: three buttons side by side, each saying what it mean
     });
     await flushPromises();
 
+    await w.get('[data-testid="share-bulk-toggle"]').trigger('click');
     const add = w.get('[data-testid="share-add-level"]');
     expect(add.attributes('role')).toBe('radiogroup');
     expect(add.classes()).toContain('fe-choice--segmented');
