@@ -1,3 +1,5 @@
+**[FilexNAS 定制版](docs/FILEXNAS.md)** · 基于 filex v0.67.0，包含组织与权限扩展、企业微信登录、中文包和独立应用。
+
 <div align="center">
 
 <img src="docs/logo.png" alt="filex logo" width="96">
