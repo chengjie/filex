@@ -168,6 +168,7 @@ var auditWireResource = map[string][]string{
 	"login_security": {"login_security", "login-security"},
 	// The same for `public_address.update` and the route's `public-address`.
 	"public_address":      {"public_address", "public-address"},
+	"org_sync":            {"org-sync"},
 	"ai_file":             {"ai.file"},
 	"ai_share":            {"ai.share"},
 	"ai_tokens":           {"ai-tokens"},

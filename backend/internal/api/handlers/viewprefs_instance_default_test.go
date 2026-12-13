@@ -74,6 +74,12 @@ func TestViewPrefs_InstanceDefault(t *testing.T) {
 		require.JSONEq(t, `{"f":{},"u":1}`, string(out["prefs"]))
 	})
 
+	t.Run("updater can be hidden in the instance default", func(t *testing.T) {
+		code, body := put(t, srv.URL+"/api/admin/settings/ui.default_folder_view", setting(`{"hidden":["updated_by"]}`))
+		require.Equal(t, http.StatusOK, code, body)
+		require.JSONEq(t, `{"hidden":["updated_by"]}`, string(read(t)["instance_default"]))
+	})
+
 	t.Run("a view the explorer cannot draw is refused", func(t *testing.T) {
 		for _, bad := range []string{
 			`{"v":"tiles"}`,

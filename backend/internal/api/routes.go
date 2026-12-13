@@ -53,6 +53,7 @@ import (
 	"github.com/brf-tech/filex/backend/internal/notify"
 	"github.com/brf-tech/filex/backend/internal/onlyoffice"
 	"github.com/brf-tech/filex/backend/internal/ops"
+	"github.com/brf-tech/filex/backend/internal/orgsync"
 	"github.com/brf-tech/filex/backend/internal/perm"
 	"github.com/brf-tech/filex/backend/internal/plugin"
 	"github.com/brf-tech/filex/backend/internal/pluginreq"
@@ -93,11 +94,13 @@ import (
 
 // Deps is the bundle of services every handler needs.
 type Deps struct {
-	Cfg    config.Config
-	Store  db.Store
-	Worker *syncpkg.Worker
-	Index  *search.Index
-	Caps   *capability.Service
+	OrgSync        *orgsync.Service
+	OrgSyncManager *orgsync.Manager
+	Cfg            config.Config
+	Store          db.Store
+	Worker         *syncpkg.Worker
+	Index          *search.Index
+	Caps           *capability.Service
 	// External resolves the live `external_services` rows. It is what makes an
 	// admin-UI change to OnlyOffice / drawio / the converter take effect
 	// without a restart (issue #17). Constructed in BuildRouter when nil.
@@ -2365,6 +2368,8 @@ func BuildRouter(d *Deps) http.Handler {
 				r.With(users).Patch("/users/{id}", ush.Update)
 				r.With(users).Delete("/users/{id}", ush.Delete)
 				r.With(users).Post("/users/{id}/reset-password", usersAdmH.ResetPassword)
+				r.With(users).Get("/users/{id}/identities", ush.ExternalIdentities)
+				r.With(users).Post("/users/{id}/identities", ush.ExternalIdentities)
 				// Roles (internal/perm) — named apart from /api/files/permissions, the
 				// per-file sharing panel. The catalogue the Users page draws, and one
 				// account's exceptions beside its effective answer. The handler holds
@@ -2393,6 +2398,7 @@ func BuildRouter(d *Deps) http.Handler {
 				r.With(users).Get("/groups/memberships", groupsH.Memberships)
 				r.With(users).Get("/groups/{id}", groupsH.Get)
 				r.With(users).Put("/groups/{id}", groupsH.Update)
+				r.With(users).Patch("/groups/{id}/filexnas-state", groupsH.FilexnasState)
 				r.With(users).Delete("/groups/{id}", groupsH.Delete)
 				r.With(users).Post("/groups/{id}/detach", groupsH.Detach)
 				r.With(users).Post("/groups/{id}/members", groupsH.AddMembers)
@@ -2509,6 +2515,13 @@ func BuildRouter(d *Deps) http.Handler {
 					r.Post("/{id}/upgrade", pluginsH.Upgrade)
 					r.Delete("/{id}", pluginsH.Delete)
 				})
+
+				orgSyncH := &handlers.OrgSync{Service: d.OrgSync, Manager: d.OrgSyncManager}
+				r.Get("/org-sync", orgSyncH.Status)
+				r.Post("/org-sync/run", orgSyncH.Run)
+				r.Get("/org-sync/config", orgSyncH.Configuration)
+				r.Put("/org-sync/config", orgSyncH.Save)
+				r.Post("/org-sync/test", orgSyncH.Test)
 
 				// Plugin install requests — what an API key leaves instead of
 				// installing, for a signed-in administrator to approve or reject
@@ -3229,6 +3242,10 @@ func BuildRouter(d *Deps) http.Handler {
 // admin panel is served from. See wireStatic and GitHub #14.
 const UserUIPrefix = handlers.UserUIPrefix
 
+// WecomUIPrefix shares the SPA and all existing API authorization. It only
+// selects the client-side WeCom entry; it does not grant a WeCom identity.
+const WecomUIPrefix = "/wecom"
+
 // wireStatic mounts the embedded /admin SPA and the per-asset Web
 // Component bundle at /embed.js (+ neighbouring assets).
 //
@@ -3294,6 +3311,11 @@ func wireStatic(r chi.Router, fsys fs.FS, base string, brand *shellBrander) {
 		r.Handle(UserUIPrefix, redirectUnderBase(UserUIPrefix+"/"))
 		r.Handle(UserUIPrefix+"/", userSPA)
 		r.Handle(UserUIPrefix+"/*", userSPA)
+
+		wecomSPA := spaHandler{root: adminFS, urlPrefix: WecomUIPrefix, shell: shell}
+		r.Handle(WecomUIPrefix, redirectUnderBase(WecomUIPrefix+"/"))
+		r.Handle(WecomUIPrefix+"/", wecomSPA)
+		r.Handle(WecomUIPrefix+"/*", wecomSPA)
 	}
 
 	webFS, err := stripPrefix(fsys, "web")

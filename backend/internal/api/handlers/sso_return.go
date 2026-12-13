@@ -140,7 +140,8 @@ func (h *Auth) ssoReturnOf(r *http.Request) *ssoReturn {
 	if raw == "" {
 		return nil
 	}
-	if raw == basepath.Path(r.Context(), ssoDonePath) {
+	// Keep the fork's fixed entry roots on the upstream state-bound return flow.
+	if raw == basepath.Path(r.Context(), ssoDonePath) || raw == basepath.Path(r.Context(), "/wecom/") || raw == basepath.Path(r.Context(), "/drive/") {
 		return &ssoReturn{target: raw, silent: silent}
 	}
 	// A path on this address that is not the close page: what the panel has

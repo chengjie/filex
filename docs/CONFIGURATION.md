@@ -906,6 +906,7 @@ so are configured in [Authentication](#authentication), not here.)
 | Env var | Default | Description |
 |---|---|---|
 | `FILEX_ADMIN_EMAIL` | `admin@local` | Email of the seeded admin account. Its username is `admin` either way (reserved for this one account). |
+| `FILEX_ADMIN_USERNAME` | `admin` | Optional operator-defined first administrator name (filexnas). Existing accounts are not renamed. |
 | `FILEX_ADMIN_PASSWORD` | *(random, printed once)* | Password for that admin. Omit both to get a random `admin@local` (see [INSTALLATION.md → first run](INSTALLATION.md#first-run)). |
 
 ⚠ **First-boot seed:** these two are used only when the database has no users

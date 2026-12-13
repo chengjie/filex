@@ -106,7 +106,7 @@ func (c seedCheck) warn(log *slog.Logger, msg string) {
 // change nothing. The result then carries SeedIgnored when they do not match
 // the database, and no credentials (zero AdminEmail: no bootstrap was
 // performed).
-func FirstRun(ctx context.Context, store db.Store, dataDir, adminEmail, adminPassword string) (FirstRunCredentials, error) {
+func FirstRun(ctx context.Context, store db.Store, dataDir, adminEmail, adminPassword string, adminUsername ...string) (FirstRunCredentials, error) {
 	count, err := store.CountUsers(ctx)
 	if err != nil {
 		return FirstRunCredentials{}, fmt.Errorf("firstrun: count users: %w", err)
@@ -114,6 +114,17 @@ func FirstRun(ctx context.Context, store db.Store, dataDir, adminEmail, adminPas
 	if count > 0 {
 		return FirstRunCredentials{seedCheck: checkSeed(ctx, store, seedHolds(ctx, store, adminEmail, adminPassword))}, nil
 	}
+	// Only an operator-supplied bootstrap name may claim the reserved admin name.
+	username := ""
+	if len(adminUsername) > 0 {
+		username = identity.Normalize(adminUsername[0])
+	}
+	if username != "" && username != "admin" {
+		if err := identity.Validate(username); err != nil {
+			return FirstRunCredentials{}, fmt.Errorf("firstrun: admin username: %w", err)
+		}
+	}
+
 	// ⚠ Stored lower case, as every other door that creates an account does
 	// (POST /api/admin/users, `filex admin`): sign-in lowercases what is typed
 	// (identity.Normalize) and looks the e-mail up exactly, so an administrator
@@ -138,6 +149,11 @@ func FirstRun(ctx context.Context, store db.Store, dataDir, adminEmail, adminPas
 	if err != nil {
 		return FirstRunCredentials{}, fmt.Errorf("firstrun: create user: %w", err)
 	}
+	if username != "" {
+		if err := store.SetUserUsername(ctx, admin.ID, username); err != nil {
+			return FirstRunCredentials{}, fmt.Errorf("firstrun: set admin username: %w", err)
+		}
+	}
 	_ = store.UpsertSetting(ctx, "first_run_at", time.Now().UTC().Format(time.RFC3339))
 	// The account recovery sign-in answers for when password sign-in is off
 	// (local.RecoveryLogin). Recorded by id, not by e-mail: the address can be
@@ -148,8 +164,11 @@ func FirstRun(ctx context.Context, store db.Store, dataDir, adminEmail, adminPas
 	// The bootstrap administrator's login name is "admin" — the one account
 	// the reservation lets hold it (identity.ClaimBootstrap). Not fatal: the
 	// account already exists with the name EnsureUsername derived.
-	if err := identity.ClaimBootstrap(ctx, store, admin); err != nil {
-		slog.Warn("firstrun: could not name the first administrator \"admin\"", slog.Any("err", err))
+	if username == "" {
+		if err := identity.ClaimBootstrap(ctx, store, admin); err != nil {
+			slog.Warn("firstrun: could not name the first administrator \"admin\"", slog.Any("err", err))
+		}
+
 	}
 
 	if preset {

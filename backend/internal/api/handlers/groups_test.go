@@ -1150,3 +1150,20 @@ func TestGroups_MembershipsPutGroupsInUseFirst(t *testing.T) {
 	assert.Equal(t, true, first["in_use"])
 	assert.Nil(t, rows[1].(map[string]any)["in_use"])
 }
+
+func TestGroups_SharingTreeKeepsScopeAndAllVisibleGroups(t *testing.T) {
+	f := newMTFix(t, true)
+	for i := 0; i < 12; i++ {
+		status, body := sessionJSON(t, f.AdminA, "POST", f.URL+"/api/admin/groups", map[string]any{"name": "Visible " + idStr(int64(i))})
+		require.Equal(t, http.StatusCreated, status, body)
+	}
+	status, body := sessionJSON(t, f.Super, "POST", f.URL+"/api/admin/groups", map[string]any{"name": "Foreign", "provider_id": f.ProvB})
+	require.Equal(t, http.StatusCreated, status, body)
+	status, body = sessionJSON(t, f.A, "GET", f.URL+"/api/files/permissions/groups?tree=1", nil)
+	require.Equal(t, http.StatusOK, status, body)
+	assert.Len(t, decode(t, body)["groups"], 12)
+	assert.NotContains(t, body, "Foreign")
+	status, body = sessionJSON(t, f.A, "GET", f.URL+"/api/files/permissions/groups", nil)
+	require.Equal(t, http.StatusOK, status, body)
+	assert.Len(t, decode(t, body)["groups"], 10)
+}

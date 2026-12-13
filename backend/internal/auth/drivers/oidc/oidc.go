@@ -42,16 +42,19 @@ var _ auth.OIDCLogoutDriver = (*Driver)(nil)
 
 // Driver is the OIDC auth driver.
 type Driver struct {
-	store       db.Store
-	mu          sync.RWMutex
-	provider    *oidc.Provider
-	verifier    *oidc.IDTokenVerifier
-	oauth       *oauth2.Config
-	issuer      string
-	endSession  string // IdP's end_session_endpoint from discovery; "" = none, sign-out stays local
-	roleClaim   string // metadata field name containing role
-	adminGroup  string // group/role string that elevates user to admin
-	defaultRole string
+	allowNoEmail  bool
+	wecomOAuth    *oauth2.Config
+	wecomVerifier *oidc.IDTokenVerifier
+	store         db.Store
+	mu            sync.RWMutex
+	provider      *oidc.Provider
+	verifier      *oidc.IDTokenVerifier
+	oauth         *oauth2.Config
+	issuer        string
+	endSession    string // IdP's end_session_endpoint from discovery; "" = none, sign-out stays local
+	roleClaim     string // metadata field name containing role
+	adminGroup    string // group/role string that elevates user to admin
+	defaultRole   string
 	// tenant is the tenant this driver signs people in to when a sign-in says
 	// no other (Flow.Tenant): the one it was built for. A tenant's own OIDC is
 	// pinned to its tenant (SetProviderID, or TenantConfigKey at Init) and
@@ -179,7 +182,12 @@ func (d *Driver) Init(ctx context.Context, cfg map[string]any) error {
 	if issuer == "" || clientID == "" || redirect == "" {
 		return errors.New("oidc: issuer, client_id, redirect_url required")
 	}
-	scopes := []string{oidc.ScopeOpenID, "profile", "email"}
+	wecomID, _ := cfg["wecom_client_id"].(string)
+	wecomSecret, _ := cfg["wecom_client_secret"].(string)
+	if (wecomID == "") != (wecomSecret == "") {
+		return errors.New("oidc: both wecom client ID and secret are required")
+	}
+	scopes := []string{oidc.ScopeOpenID, "profile"}
 	if extra, ok := cfg["scopes"].([]string); ok {
 		scopes = append(scopes, extra...)
 	}
@@ -211,8 +219,16 @@ func (d *Driver) Init(ctx context.Context, cfg map[string]any) error {
 		RedirectURL:  redirect,
 		Scopes:       scopes,
 	}
+	d.wecomOAuth, d.wecomVerifier = nil, nil
+	if wecomID != "" {
+		alternate := *d.oauth
+		alternate.ClientID, alternate.ClientSecret = wecomID, wecomSecret
+		d.wecomOAuth = &alternate
+		d.wecomVerifier = provider.Verifier(&oidc.Config{ClientID: wecomID})
+	}
 	d.issuer = issuer
 	d.client = client
+	d.allowNoEmail, _ = cfg["allow_no_email"].(bool)
 	d.endSession = logout.EndSessionEndpoint
 	d.roleClaim, _ = cfg["role_claim"].(string)
 	d.adminGroup, _ = cfg["admin_group"].(string)
@@ -298,9 +314,25 @@ func (d *Driver) StartFlow(w http.ResponseWriter, r *http.Request) error {
 	if d.oauth == nil {
 		return errors.New("oidc: not initialized")
 	}
+	oauthCfg := d.oauth
+	mode := r.URL.Query().Get("login_mode")
+	if mode != "" && mode != "browser" && mode != "wecom" {
+		return errors.New("oidc: invalid login mode")
+	}
+	useWeCom := mode == "wecom" || (mode == "" && d.wecomOAuth != nil && strings.Contains(strings.ToLower(r.UserAgent()), "wxwork"))
+	if useWeCom {
+		if d.wecomOAuth == nil {
+			return errors.New("oidc: WeCom client not configured")
+		}
+		oauthCfg = d.wecomOAuth
+	}
 	state, err := randString(24)
 	if err != nil {
 		return err
+	}
+	// Bind client choice to the CSRF state, never to callback UA or query mode.
+	if useWeCom {
+		state = "wecom." + state
 	}
 	start := startFrom(r.Context())
 	if start.OnState != nil {
@@ -322,7 +354,7 @@ func (d *Driver) StartFlow(w http.ResponseWriter, r *http.Request) error {
 	if start.Silent {
 		opts = append(opts, oauth2.SetAuthURLParam("prompt", "none"))
 	}
-	url := oauthFor(d.oauth, flowFrom(r.Context())).AuthCodeURL(state, opts...)
+	url := oauthFor(oauthCfg, flowFrom(r.Context())).AuthCodeURL(state, opts...)
 	http.Redirect(w, r, url, http.StatusFound)
 	return nil
 }
@@ -334,10 +366,14 @@ func (d *Driver) HandleCallback(w http.ResponseWriter, r *http.Request) (*model.
 	flow := flowFrom(r.Context())
 	oauthCfg := oauthFor(d.oauth, flow)
 	verifier := d.verifier
+	if strings.HasPrefix(r.URL.Query().Get("state"), "wecom.") {
+		oauthCfg, verifier = oauthFor(d.wecomOAuth, flow), d.wecomVerifier
+	}
 	roleClaim := d.roleClaim
 	adminGroup := d.adminGroup
 	tenant, pinned := d.tenant, d.pinned
 	trustEmail := d.trustEmail
+	allowNoEmail := d.allowNoEmail
 	endSession := d.endSession
 	firstLogin := d.firstLogin
 	client := d.client
@@ -367,6 +403,7 @@ func (d *Driver) HandleCallback(w http.ResponseWriter, r *http.Request) (*model.
 	if err != nil || c.Value == "" || c.Value != r.URL.Query().Get("state") {
 		return nil, "", auth.SSORefused(auth.SSOReasonExpired, errors.New("oidc: state mismatch"))
 	}
+	http.SetCookie(w, &http.Cookie{Name: stateCookieName, Path: basepath.CookiePath(r.Context()), HttpOnly: true, MaxAge: -1, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")})
 	// The identity provider answered with an error instead of a code (the
 	// person cancelled, or the IdP refused them: RFC 6749 4.1.2.1). Its words
 	// go to the log only; the page gets the code.
@@ -396,8 +433,8 @@ func (d *Driver) HandleCallback(w http.ResponseWriter, r *http.Request) (*model.
 		return nil, "", auth.SSORefused(auth.SSOReasonIdPError, err)
 	}
 	email, _ := claims["email"].(string)
-	if email == "" {
-		return nil, "", auth.SSORefused(auth.SSOReasonNoEmail, errors.New("oidc: id_token missing email claim"))
+	if idTok.Subject == "" {
+		return nil, "", errors.New("oidc: missing subject")
 	}
 	// Roles/groups may live in the id_token OR the access_token, under a flat
 	// or dotted claim path. Keycloak, for instance, puts realm roles at
@@ -441,14 +478,14 @@ func (d *Driver) HandleCallback(w http.ResponseWriter, r *http.Request) (*model.
 		return nil, "", err
 	}
 	id := identity{issuer: idTok.Issuer, subject: idTok.Subject, email: lower,
-		verified: trustEmail || emailVerified(claims["email_verified"])}
+		verified: email == "" || trustEmail || emailVerified(claims["email_verified"])}
 	// A person with no account yet goes through the first-login rule
 	// (auth.ProvisionFirstLogin) — the ONE creation path, whichever tenant mode.
 	first := auth.FirstLogin{
 		Driver: "oidc", Identifier: lower, Email: lower, Role: role, Groups: groups,
 		Policy: firstLogin, ProviderID: scope.ProviderID, OIDCSubject: idTok.Subject,
 	}
-	user, created, err := d.account(ctx, scope, id, first)
+	user, created, err := d.account(ctx, scope, id, first, allowNoEmail)
 	if err != nil {
 		return nil, "", err
 	}
@@ -458,6 +495,23 @@ func (d *Driver) HandleCallback(w http.ResponseWriter, r *http.Request) (*model.
 	// as any failure, so nobody learns that the address has an account there.
 	if !scope.owns(user) {
 		return nil, "", fmt.Errorf("oidc: account %d is not in tenant %d, the one this sign-in is for", user.ID, scope.ProviderID)
+	}
+	if !user.Enabled {
+		if user.DisabledReason == model.DisabledPendingApproval {
+			return nil, "", auth.SSORefused(auth.SSOReasonAccountPending, errors.New("oidc: account pending approval"))
+		}
+		return nil, "", auth.SSORefused(auth.SSOReasonAccountDisabled, errors.New("oidc: account disabled"))
+	}
+	if email != "" && user.Email == "" && emailVerified(claims["email_verified"]) {
+		if err := d.store.UpdateUserEmail(ctx, user.ID, strings.TrimSpace(email)); err == nil {
+			user.Email = strings.TrimSpace(email)
+		}
+	}
+	if name := displayNameFromClaims(claims); name != "" && name != user.DisplayName {
+		if err := d.store.UpdateUserDisplayName(ctx, user.ID, name); err != nil {
+			return nil, "", err
+		}
+		user.DisplayName = name
 	}
 	// Where the account comes from, for the Users page (migration 00084):
 	// one this sign-in made, or one with no password here that predates the
@@ -500,6 +554,27 @@ func (d *Driver) HandleCallback(w http.ResponseWriter, r *http.Request) (*model.
 	return user, sessionToken, nil
 }
 
+// Casdoor's full JWT uses name for the login name and displayName for the
+// human-readable name. Standard OIDC providers use name for the latter.
+// Read only the verified ID-token claims, never the unverified access token.
+func displayNameFromClaims(claims map[string]any) string {
+	for _, key := range []string{"displayName", "name"} {
+		value, ok := claims[key].(string)
+		if !ok {
+			continue
+		}
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		if runes := []rune(value); len(runes) > 100 {
+			value = string(runes[:100])
+		}
+		return value
+	}
+	return ""
+}
+
 // EndSessionURL implements auth.OIDCLogoutDriver: where to send the browser so
 // the IdP ends its own session too (OpenID Connect RP-Initiated Logout 1.0).
 //
@@ -524,6 +599,9 @@ func (d *Driver) EndSessionURL(_ *http.Request, idToken, postLogoutRedirect stri
 	clientID := ""
 	if d.oauth != nil {
 		clientID = d.oauth.ClientID
+	}
+	if d.wecomOAuth != nil && claimContains(parseJWTClaims(idToken), "aud", d.wecomOAuth.ClientID) {
+		clientID = d.wecomOAuth.ClientID
 	}
 	d.mu.RUnlock()
 	if endSession == "" || idToken == "" {

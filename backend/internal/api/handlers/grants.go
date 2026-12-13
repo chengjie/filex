@@ -598,16 +598,27 @@ func (h *Grants) SearchGroups(w http.ResponseWriter, r *http.Request) {
 		writeInternal(w, r, "SearchGroups", err)
 		return
 	}
+	tree := r.URL.Query().Get("tree") == "1"
+	visible := make(map[int64]bool)
+	for _, g := range groups {
+		if groupForStorage(r.Context(), g) {
+			visible[g.ID] = true
+		}
+	}
 	out := make([]map[string]any, 0, 10)
 	for _, g := range groups {
 		if !groupForStorage(r.Context(), g) {
 			continue
 		}
-		if q != "" && !strings.Contains(strings.ToLower(g.Name), q) {
+		if !tree && q != "" && !strings.Contains(strings.ToLower(g.Name), q) {
 			continue
 		}
-		out = append(out, map[string]any{"id": g.ID, "name": g.Name, "description": g.Description})
-		if len(out) >= 10 {
+		item := map[string]any{"id": g.ID, "name": g.Name, "description": g.Description}
+		if tree && g.FilexnasParentID != nil && visible[*g.FilexnasParentID] {
+			item["parent_id"] = *g.FilexnasParentID
+		}
+		out = append(out, item)
+		if !tree && len(out) >= 10 {
 			break
 		}
 	}

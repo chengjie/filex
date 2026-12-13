@@ -243,7 +243,7 @@ func (h *Users) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Locale == "" {
-		req.Locale = "en"
+		req.Locale = "zh-CN"
 	}
 	// ⚠ No zone given stays NO zone (model.TimezoneUnset), never "UTC": an
 	// operator creating an account is not choosing that person's clock, and

@@ -298,6 +298,32 @@ func TestFirstRun_PresetAdminFromEnv(t *testing.T) {
 	require.NoError(t, bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte("s3cret-preset-pw")))
 }
 
+func TestFirstRun_OperatorAdminUsername(t *testing.T) {
+	_, store := testutil.NewTestDB(t)
+	ctx := context.Background()
+	dir := t.TempDir()
+	_, err := FirstRun(ctx, store, dir, "admin@local", "test-bootstrap-password", "admin")
+	require.NoError(t, err)
+	u, err := identity.Resolve(ctx, store, "ADMIN")
+	require.NoError(t, err)
+	require.Equal(t, model.RoleAdmin, u.Role)
+	require.ErrorIs(t, identity.Validate("admin"), identity.ErrReservedUsername)
+	_, err = FirstRun(ctx, store, dir, "admin@local", "changed-password", "different-name")
+	require.NoError(t, err)
+	u, err = identity.Resolve(ctx, store, "admin")
+	require.NoError(t, err)
+	require.NoError(t, bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte("test-bootstrap-password")))
+}
+
+func TestFirstRun_RejectsOtherReservedNames(t *testing.T) {
+	_, store := testutil.NewTestDB(t)
+	_, err := FirstRun(context.Background(), store, t.TempDir(), "admin@local", "test-password", "root")
+	require.ErrorIs(t, err, identity.ErrReservedUsername)
+	count, err := store.CountUsers(context.Background())
+	require.NoError(t, err)
+	require.Zero(t, count)
+}
+
 // TestFirstRun_TheFirstAdministratorIsAdmin — the owner's decision
 // (2026-09-22): a new install's first administrator is "admin", not "admin2".
 // "admin" is reserved so nobody ELSE takes it; the account first run creates is

@@ -637,7 +637,7 @@ func (h *DesktopAuth) exchange(w http.ResponseWriter, r *http.Request, connect b
 		UserID: &uid, Action: auditTokenIssued, TargetType: "user", TargetID: strconv.FormatInt(p.userID, 10),
 		Metadata: meta, IP: clientIP(r),
 	})
-	writeJSON(w, http.StatusOK, map[string]any{"token": plain, "email": p.email})
+	writeJSON(w, http.StatusOK, map[string]any{"token": plain, "email": u.Email, "user_id": u.ID, "username": u.Username, "display_name": u.DisplayName})
 }
 
 // mayHold reports whether the person may still hold the kind of credential

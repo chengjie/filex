@@ -89,13 +89,15 @@ type groupMemberWire struct {
 }
 
 type groupGrantWire struct {
-	ID          int64  `json:"id"`
-	StorageID   int64  `json:"storage_id"`
-	StorageName string `json:"storage_name"`
-	PathPrefix  string `json:"path_prefix"`
-	Path        string `json:"path"`
-	IsDir       bool   `json:"is_dir"`
-	Level       string `json:"level"`
+	InheritedFromID   int64  `json:"inherited_from_id,omitempty"`
+	InheritedFromName string `json:"inherited_from_name,omitempty"`
+	ID                int64  `json:"id"`
+	StorageID         int64  `json:"storage_id"`
+	StorageName       string `json:"storage_name"`
+	PathPrefix        string `json:"path_prefix"`
+	Path              string `json:"path"`
+	IsDir             bool   `json:"is_dir"`
+	Level             string `json:"level"`
 	// InTrash: on something in the trash, shown at the path it came from
 	// (trash.GrantPlaces); TrashEntryID is the entry to open.
 	InTrash      bool  `json:"in_trash,omitempty"`
@@ -277,6 +279,21 @@ func (h *GroupsAdmin) writeGroup(w http.ResponseWriter, r *http.Request, status 
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+	ancestors, err := db.FilexnasGrantAncestors(ctx, h.Store, g)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	origins := map[int64]string{}
+	for _, parent := range ancestors {
+		inherited, e := h.Store.ListGroupFileGrantsByGroup(ctx, parent.ID)
+		if e != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": e.Error()})
+			return
+		}
+		gs = append(gs, inherited...)
+		origins[parent.ID] = parent.Name
+	}
 	grants := make([]groupGrantWire, 0, len(gs))
 	names := map[int64]string{}
 	places := trash.NewGrantPlaces(h.Store)
@@ -291,14 +308,19 @@ func (h *GroupsAdmin) writeGroup(w http.ResponseWriter, r *http.Request, status 
 				names[gr.StorageID] = st.Name
 			}
 		}
+		var originID int64
+		if _, ok := origins[gr.GroupID]; ok {
+			originID = gr.GroupID
+		}
 		places.Show(ctx, gr)
 		grants = append(grants, groupGrantWire{
+			InheritedFromID: originID, InheritedFromName: origins[gr.GroupID],
 			ID: gr.ID, StorageID: gr.StorageID, StorageName: names[gr.StorageID],
 			PathPrefix: gr.PathPrefix, Path: names[gr.StorageID] + "://" + gr.PathPrefix,
 			IsDir: gr.IsDir, Level: gr.Level, InTrash: gr.InTrash, TrashEntryID: gr.TrashEntryID,
 		})
 	}
-	writeJSON(w, status, map[string]any{"group": g, "members": members, "grants": grants})
+	writeJSON(w, status, map[string]any{"group": g, "members": members, "grants": grants, "filexnas_ancestors": ancestors})
 }
 
 // ── create / update / delete ───────────────────────────────────────────────

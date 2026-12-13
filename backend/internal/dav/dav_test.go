@@ -465,6 +465,7 @@ func TestRBACViewerGrantReadsButCannotWrite(t *testing.T) {
 		StorageID:  st.ID,
 		UserID:     uid,
 		PathPrefix: "docs",
+		IsDir:      true, // docs is a directory: the grant must cover its children.
 		Level:      model.GrantViewer,
 	})
 	require.NoError(t, err)
@@ -660,4 +661,35 @@ func mustLocks(t *testing.T, dir string) webdav.LockSystem {
 	ls, err := davlock.New(dir)
 	require.NoError(t, err)
 	return ls
+}
+
+func TestGroupGrantRevokedForExistingDAVCredentials(t *testing.T) {
+	ha := newHarness(t)
+	st := ha.addStorage(t, "groupfiles", false, true)
+	ctx := context.Background()
+	admin, err := ha.store.GetUserByEmail(ctx, ha.adminEmail)
+	require.NoError(t, err)
+	uid := dbtest.SeedUserWithRole(t, ha.store, "group@dav.test", "GroupPass!1", model.RoleUser)
+	group, err := ha.store.CreateGroup(ctx, &model.Group{Name: "DAV group", ProviderID: admin.ProviderID})
+	require.NoError(t, err)
+	require.NoError(t, ha.store.AddGroupMember(ctx, group.ID, uid))
+	_, err = ha.store.CreateGroupFileGrant(ctx, &model.FileGrant{GroupID: group.ID, StorageID: st.ID, PathPrefix: "docs", IsDir: true, Level: "editor"})
+	require.NoError(t, err)
+	resp := ha.req(t, "MKCOL", "/dav/groupfiles/docs", ha.adminEmail, ha.adminPass, "", nil)
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	resp = ha.req(t, http.MethodPut, "/dav/groupfiles/docs/shared.txt", "group@dav.test", "GroupPass!1", "group file", nil)
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	resp = ha.req(t, http.MethodGet, "/dav/groupfiles/docs/shared.txt", "group@dav.test", "GroupPass!1", "", nil)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Equal(t, "group file", bodyString(t, resp))
+	resp = ha.req(t, http.MethodDelete, "/dav/groupfiles/docs/shared.txt", "group@dav.test", "GroupPass!1", "", nil)
+	require.Equal(t, http.StatusNoContent, resp.StatusCode, "editor includes deleting shared files")
+	resp = ha.req(t, http.MethodPut, "/dav/groupfiles/docs/kept.txt", ha.adminEmail, ha.adminPass, "kept", nil)
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	require.NoError(t, ha.store.RemoveGroupMember(ctx, group.ID, uid))
+	resp = ha.req(t, http.MethodGet, "/dav/groupfiles/docs/kept.txt", "group@dav.test", "GroupPass!1", "", nil)
+	require.Equal(t, http.StatusNotFound, resp.StatusCode)
+	resp = ha.req(t, http.MethodGet, "/dav/groupfiles/docs/kept.txt", ha.adminEmail, ha.adminPass, "", nil)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.Equal(t, "kept", bodyString(t, resp))
 }

@@ -108,11 +108,25 @@ var errIdentityMismatch = auth.SSORefused(auth.SSOReasonIdentityMismatch,
 
 // account finds or opens the account of a sign-in (the rules above) and
 // reports whether it was opened now.
-func (d *Driver) account(ctx context.Context, sc scope, id identity, first auth.FirstLogin) (*model.User, bool, error) {
+func (d *Driver) account(ctx context.Context, sc scope, id identity, first auth.FirstLogin, allowNoEmail bool) (*model.User, bool, error) {
 	if u, err := d.store.GetUserByOIDCIdentity(ctx, sc.UserTenant, id.issuer, id.subject); err != nil {
 		return nil, false, fmt.Errorf("oidc: lookup by SSO identity: %w", err)
 	} else if u != nil {
 		return u, false, nil
+	}
+	if id.email == "" {
+		if !allowNoEmail {
+			return nil, false, auth.SSORefused(auth.SSOReasonNoEmail, errors.New("oidc: id_token missing email claim"))
+		}
+		if reason := first.Policy.Decide(first.Groups); reason != "" {
+			return nil, false, auth.RefuseFirstLogin(ctx, d.store, "oidc", id.subject, reason)
+		}
+		uid, created, err := d.store.ResolveOIDCUser(ctx, id.issuer, id.subject, sc.ProviderID, "", first.Role)
+		if err != nil {
+			return nil, false, err
+		}
+		u, err := d.store.GetUser(ctx, uid)
+		return u, created, err
 	}
 	u, err := d.store.GetUserInTenantByEmail(ctx, sc.UserTenant, id.email)
 	if err != nil {

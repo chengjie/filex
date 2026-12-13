@@ -80,15 +80,16 @@ func (g *GroupSQL) insert(ctx context.Context, ex Querier, stmt string, args ...
 	return res.LastInsertId()
 }
 
-const groupColumns = `id, name, description, provider_id, role_id, gives_admin, priority, links_json, directory_id, directory_name, directory_state, created_by, created_at, updated_at`
+const groupColumns = `id, name, description, provider_id, role_id, gives_admin, priority, links_json, directory_id, directory_name, directory_state, created_by, created_at, updated_at, NOT COALESCE((SELECT fm.enabled FROM filexnas_group_metadata fm WHERE fm.group_id=user_groups.id),TRUE), (SELECT fh.parent_group_id FROM filexnas_group_hierarchy fh WHERE fh.group_id=user_groups.id)`
 
 func scanGroup(r RowScanner) (*model.Group, error) {
 	g := &model.Group{}
-	var provider, role, createdBy sql.NullInt64
+	var provider, role, createdBy, parent sql.NullInt64
 	var links string
-	if err := r.Scan(&g.ID, &g.Name, &g.Description, &provider, &role, &g.GivesAdmin, &g.Priority, &links, &g.DirectoryID, &g.DirectoryName, &g.DirectoryState, &createdBy, &g.CreatedAt, &g.UpdatedAt); err != nil {
+	if err := r.Scan(&g.ID, &g.Name, &g.Description, &provider, &role, &g.GivesAdmin, &g.Priority, &links, &g.DirectoryID, &g.DirectoryName, &g.DirectoryState, &createdBy, &g.CreatedAt, &g.UpdatedAt, &g.FilexnasDisabled, &parent); err != nil {
 		return nil, err
 	}
+	g.FilexnasParentID = nullInt(parent)
 	g.ProviderID = nullInt(provider)
 	g.RoleID = nullInt(role)
 	g.CreatedBy = nullInt(createdBy)
@@ -407,12 +408,10 @@ func (g *GroupSQL) ListGroupFileGrantsByStorage(ctx context.Context, storageID i
 }
 
 // ListGroupFileGrantsByStorageUser returns the grants on one storage of
-// every group the person is in — what they reach through their groups.
+// every group the person is in, plus same-tenant organization ancestors.
+// Ancestry expands folder grants only; role/membership queries stay direct.
 func (g *GroupSQL) ListGroupFileGrantsByStorageUser(ctx context.Context, storageID, userID int64) ([]*model.FileGrant, error) {
-	return collectGroupGrants(g.db(ctx).QueryContext(ctx,
-		g.q(`SELECT `+prefixed("g.", groupGrantColumns)+` FROM group_file_grants g
-		 JOIN user_group_members m ON m.group_id = g.group_id
-		 WHERE g.storage_id=? AND m.user_id=? ORDER BY g.path_prefix, g.group_id`), storageID, userID))
+	return g.filexnasUserFolderGrants(ctx, storageID, userID)
 }
 
 // ListGroupFileGrantsByGroup returns one group's grants, on every storage.

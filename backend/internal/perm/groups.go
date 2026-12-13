@@ -98,5 +98,5 @@ func GroupBefore(a, b *model.Group) bool {
 // tenant: an install-wide group reaches everyone, a tenant's group only its
 // own people.
 func GroupInScope(g *model.Group, providerID *int64) bool {
-	return g.ProviderID == nil || (providerID != nil && *providerID == *g.ProviderID)
+	return !g.FilexnasDisabled && (g.ProviderID == nil || (providerID != nil && *providerID == *g.ProviderID))
 }

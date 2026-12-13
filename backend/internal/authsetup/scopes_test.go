@@ -18,8 +18,8 @@ func TestExtraScopes(t *testing.T) {
 		{"groups offline_access", []string{"groups", "offline_access"}},
 		{"groups,offline_access", []string{"groups", "offline_access"}},
 		{" groups ,  offline_access,, ", []string{"groups", "offline_access"}},
-		{"openid profile email", nil},
-		{"openid groups email profile", []string{"groups"}},
+		{"openid profile email", []string{"email"}},
+		{"openid groups email profile", []string{"groups", "email"}},
 		{"groups groups,groups offline_access groups", []string{"groups", "offline_access"}},
 		{"groups\toffline_access\nroles", []string{"groups", "offline_access", "roles"}},
 	}

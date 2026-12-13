@@ -83,6 +83,9 @@ var Schema = map[string][]Field{
 		{Key: "issuer", Kind: FieldText, Required: true},
 		{Key: "client_id", Kind: FieldText, Required: true},
 		{Key: "client_secret", Kind: FieldSecret},
+		{Key: "allow_no_email", Kind: FieldBool, Default: "false"},
+		{Key: "wecom_client_id", Kind: FieldText},
+		{Key: "wecom_client_secret", Kind: FieldSecret},
 		{Key: "redirect_url", Kind: FieldText},
 		{Key: "scopes", Kind: FieldText},
 		{Key: "role_claim", Kind: FieldText},
@@ -474,7 +477,7 @@ func DriverConfig(s *Stored, box *secretbox.Box, opts Options) (map[string]any, 
 		if pu := opts.publicURL(); cfg["redirect_url"] == nil && pu != "" {
 			cfg["redirect_url"] = strings.TrimRight(pu, "/") + "/api/auth/oidc/callback"
 		}
-		// The driver always asks for openid, profile and email; the page's
+		// The driver always asks for openid and profile; the page's
 		// scopes box is a space- or comma-separated list of EXTRA ones, read
 		// as FILEX_OIDC_EXTRA_SCOPES is (ExtraScopes).
 		if sc, _ := cfg["scopes"].(string); sc != "" {

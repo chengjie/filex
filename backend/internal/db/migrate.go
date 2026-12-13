@@ -12,6 +12,9 @@ import (
 // embedded FS, then the schema repairs (schema_repair.go): the columns the
 // migrations assume an install has that an earlier release left out.
 func Migrate(ctx context.Context, drv Driver, sqlDB *sql.DB) error {
+	if err := migrateFilexnas(ctx, drv, sqlDB); err != nil {
+		return err
+	}
 	embedFS := drv.MigrationsFS()
 	goose.SetBaseFS(embedFS)
 	defer goose.SetBaseFS(nil)
@@ -24,7 +27,13 @@ func Migrate(ctx context.Context, drv Driver, sqlDB *sql.DB) error {
 	}
 	added, err := repairSchema(ctx, drv.Dialect(), sqlDB)
 	logSchemaRepairs(ctx, drv.Dialect(), added)
-	return err
+	if err != nil {
+		return err
+	}
+	if err := finishFilexnasUpgrade(ctx, drv, sqlDB); err != nil {
+		return err
+	}
+	return migrateFilexnasExtensions(ctx, drv, sqlDB)
 }
 
 // MigrateDown rolls back one step.

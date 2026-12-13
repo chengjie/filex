@@ -523,3 +523,9 @@ type AuditEntry struct {
 	IP         string                 `json:"ip,omitempty"`
 	CreatedAt  time.Time              `json:"created_at"`
 }
+
+// ExternalIdentity binds a stable OIDC principal to a local business account.
+type ExternalIdentity struct {
+	Issuer  string `json:"issuer"`
+	Subject string `json:"subject"`
+}

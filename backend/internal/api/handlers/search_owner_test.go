@@ -47,6 +47,7 @@ type searchOwnerItem struct {
 	OwnerName     string `json:"owner_name"`
 	OwnerSelf     bool   `json:"owner_self"`
 	LastActorName string `json:"last_actor_name"`
+	LastActorSelf bool   `json:"last_actor_self"`
 }
 
 func doOwnerSearch(t *testing.T, base string, client *http.Client, q string) map[string]searchOwnerItem {
@@ -97,14 +98,15 @@ func seedOwnedSearch(t *testing.T) (base string, client *http.Client, store db.S
 	mk := func(name string, owner *int64) {
 		p := "/" + name
 		n, err := store.CreateNode(ctx, &model.Node{
-			StorageID: st.ID,
-			Name:      name,
-			Path:      p,
-			PathHash:  searchTestPathHash(st.ID, p),
-			Type:      model.NodeTypeFile,
-			Mime:      "text/plain",
-			Size:      12,
-			OwnerID:   owner,
+			StorageID:   st.ID,
+			Name:        name,
+			Path:        p,
+			PathHash:    searchTestPathHash(st.ID, p),
+			Type:        model.NodeTypeFile,
+			Mime:        "text/plain",
+			Size:        12,
+			OwnerID:     owner,
+			LastActorID: owner,
 		})
 		require.NoError(t, err)
 		require.NoError(t, idx.IndexNode(ctx, n))
@@ -137,12 +139,16 @@ func TestSearchHits_CarryOwnership(t *testing.T) {
 
 	mine := got["ledger-mine.txt"]
 	require.NotNil(t, mine.OwnerID, "the caller's own file lost its owner_id")
+	assert.True(t, mine.LastActorSelf)
+	assert.Equal(t, "Ada Lovelace", mine.LastActorName)
 	assert.True(t, mine.OwnerSelf, "the caller's own file must say owner_self")
 	assert.Equal(t, "Ada Lovelace", mine.OwnerName,
 		"the caller's own file must come back with a NAME, not just an id")
 
 	hers := got["ledger-hers.txt"]
 	require.NotNil(t, hers.OwnerID, "somebody else's file lost its owner_id")
+	assert.False(t, hers.LastActorSelf)
+	assert.Equal(t, "Grace Hopper", hers.LastActorName)
 	assert.False(t, hers.OwnerSelf, "somebody else's file must NOT say owner_self")
 	assert.Equal(t, "Grace Hopper", hers.OwnerName)
 
@@ -150,6 +156,8 @@ func TestSearchHits_CarryOwnership(t *testing.T) {
 	// listing projection means by it. A system row that arrived carrying
 	// somebody's name would be the worst of the three outcomes.
 	nobody := got["ledger-nobody.txt"]
+	assert.False(t, nobody.LastActorSelf)
+	assert.Empty(t, nobody.LastActorName)
 	assert.Nil(t, nobody.OwnerID, "a system row must carry no owner_id")
 	assert.Empty(t, nobody.OwnerName)
 	assert.False(t, nobody.OwnerSelf)

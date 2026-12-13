@@ -258,6 +258,11 @@ type Store interface {
 	// the three to one answer.
 	SearchNodes(ctx context.Context, storageID int64, m model.NameMatch, limit int) ([]*model.Node, error)
 
+	// External identities are matched only by verified issuer/subject, never email.
+	ResolveOIDCUser(ctx context.Context, issuer, subject string, providerID int64, displayName, role string) (int64, bool, error)
+	BindExternalIdentity(ctx context.Context, userID int64, issuer, subject string, actorID int64) error
+	ListExternalIdentities(ctx context.Context, userID int64) ([]model.ExternalIdentity, error)
+
 	// Users
 	CreateUser(ctx context.Context, email, passwordHash, role, locale, tz string) (*model.User, error)
 	GetUser(ctx context.Context, id int64) (*model.User, error)
@@ -646,6 +651,7 @@ type Store interface {
 	// GetGroupFileGrant return sql.ErrNoRows for an unknown id. Deleting a
 	// group takes its memberships and grants along; deleting a role leaves
 	// its groups with none (ReassignGroupRole first to move them).
+	SetFilexnasGroupEnabled(ctx context.Context, id int64, enabled bool) error
 	ListGroups(ctx context.Context) ([]*model.Group, error)
 	GetGroup(ctx context.Context, id int64) (*model.Group, error)
 	CreateGroup(ctx context.Context, g *model.Group) (*model.Group, error)

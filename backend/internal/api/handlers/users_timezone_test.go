@@ -27,18 +27,21 @@ func TestCreateUser_WithoutTimezoneHasNone(t *testing.T) {
 		"email": "no-zone@test.local", "password": "Whatever!1",
 	})
 	require.Equal(t, http.StatusOK, status)
+	require.Equal(t, "zh-CN", created["locale"])
 	// ⚠ The literal, not model.TimezoneUnset: a test that compares against the
 	// constant goes green again the day somebody sets the constant to "UTC".
 	require.Equal(t, "", created["timezone"],
 		"the create response names a zone nobody chose")
 	u, err := store.GetUserByEmail(ctx, "no-zone@test.local")
 	require.NoError(t, err)
+	require.Equal(t, "zh-CN", u.Locale)
 	require.Equal(t, "", u.Timezone, "the stored account names a zone nobody chose")
 
 	// A zone that IS given is kept exactly.
 	status, created = doJSON(t, client, http.MethodPost, srv.URL+"/api/admin/users", map[string]string{
-		"email": "tokyo@test.local", "password": "Whatever!1", "timezone": "Asia/Tokyo",
+		"email": "tokyo@test.local", "password": "Whatever!1", "timezone": "Asia/Tokyo", "locale": "en",
 	})
 	require.Equal(t, http.StatusOK, status)
 	require.Equal(t, "Asia/Tokyo", created["timezone"])
+	require.Equal(t, "en", created["locale"])
 }

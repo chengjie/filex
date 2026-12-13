@@ -17,6 +17,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/brf-tech/filex/backend/internal/db"
+	"github.com/brf-tech/filex/backend/internal/db/oidcstore"
 	"github.com/brf-tech/filex/backend/internal/model"
 	"github.com/brf-tech/filex/backend/internal/namefold"
 	"github.com/brf-tech/filex/backend/internal/pathkey"
@@ -77,7 +78,9 @@ func NewMySQLStore(sqlDB *sql.DB) db.Store {
 }
 
 func newStore(sqlDB *sql.DB, mysql bool) *Store {
-	s := &Store{db: sqlDB, mysql: mysql}
+	dialect := "sqlite"
+	if mysql { dialect = "mysql" }
+	s := &Store{Repository: oidcstore.New(sqlDB, dialect), db: sqlDB, mysql: mysql}
 	// The lazy catalogue's folder state (00059): written once in internal/db,
 	// with this engine's upsert and timestamp spelling. SQLite compares
 	// timestamps as text, so they are bound in CURRENT_TIMESTAMP's spelling.
@@ -170,6 +173,7 @@ func newStore(sqlDB *sql.DB, mysql bool) *Store {
 // Store implements db.Store atop SQLite — and, through the MySQL driver, atop
 // MySQL/MariaDB as well.
 type Store struct {
+	*oidcstore.Repository
 	db *sql.DB
 	// mysql switches the handful of statements that cannot be written once for
 	// both engines. Everything else in this file is deliberately portable.
@@ -1359,7 +1363,7 @@ func (s *Store) CreateUser(ctx context.Context, email, passwordHash, role, local
 	// CreateUser signature stable for its many callers.
 	res, err := s.conn(ctx).ExecContext(ctx,
 		`INSERT INTO users (email, password_hash, role, locale, timezone, provider_id)
-		 VALUES (?,?,?,?,?, (SELECT id FROM providers WHERE slug='default'))`,
+		 VALUES (NULLIF(?,''),?,?,?,?, (SELECT id FROM providers WHERE slug='default'))`,
 		email, passwordHash, role, locale, tz)
 	if err != nil {
 		return nil, err
@@ -1516,7 +1520,7 @@ func (s *Store) UpdateUserPassword(ctx context.Context, id int64, hash string) e
 }
 
 func (s *Store) UpdateUserEmail(ctx context.Context, id int64, email string) error {
-	_, err := s.conn(ctx).ExecContext(ctx, `UPDATE users SET email=?, updated_at=CURRENT_TIMESTAMP WHERE id=?`, email, id)
+	_, err := s.conn(ctx).ExecContext(ctx, `UPDATE users SET email=NULLIF(?,''), updated_at=CURRENT_TIMESTAMP WHERE id=?`, email, id)
 	return err
 }
 
@@ -3258,7 +3262,7 @@ func scanStorage(r rowScanner) (*model.Storage, error) {
 }
 
 func userSelect() string {
-	return `SELECT id, email, COALESCE(display_name,''), COALESCE(password_hash,''), role, COALESCE(totp_secret,''), COALESCE(totp_pending_secret,''), COALESCE(totp_enabled,0), COALESCE(totp_recovery_codes_json,'[]'), locale, timezone, created_at, updated_at, last_login_at, provider_id, COALESCE(oidc_subject,''), COALESCE(quota_bytes,0), COALESCE(usage_bytes,0), COALESCE(enabled,1), COALESCE(avatar_url,''), COALESCE(username,''), COALESCE(oidc_issuer,''), COALESCE(disabled_reason,''), COALESCE(auth_source,'local'), COALESCE(auth_directory,''), COALESCE(directory_id,''), COALESCE(admin_by_group,0)`
+	return `SELECT id, COALESCE(email,''), COALESCE(display_name,''), COALESCE(password_hash,''), role, COALESCE(totp_secret,''), COALESCE(totp_pending_secret,''), COALESCE(totp_enabled,0), COALESCE(totp_recovery_codes_json,'[]'), locale, timezone, created_at, updated_at, last_login_at, provider_id, COALESCE(oidc_subject,''), COALESCE(quota_bytes,0), COALESCE(usage_bytes,0), COALESCE(enabled,1), COALESCE(avatar_url,''), COALESCE(username,''), COALESCE(oidc_issuer,''), COALESCE(disabled_reason,''), COALESCE(auth_source,'local'), COALESCE(auth_directory,''), COALESCE(directory_id,''), COALESCE(admin_by_group,0)`
 }
 
 func scanUser(r rowScanner) (*model.User, error) {
@@ -5245,7 +5249,7 @@ func (s *Store) CreateNodeComment(ctx context.Context, c *model.NodeComment) (*m
 func (s *Store) GetNodeComment(ctx context.Context, id int64) (*model.NodeComment, error) {
 	row := s.conn(ctx).QueryRowContext(ctx,
 		`SELECT c.id, c.node_id, c.user_id, c.body, c.created_at, c.updated_at,
-		        COALESCE(NULLIF(u.display_name, ''), u.email)
+		        COALESCE(NULLIF(u.display_name, ''), NULLIF(u.email,''), u.username, '')
 		 FROM node_comments c
 		 LEFT JOIN users u ON u.id = c.user_id
 		 WHERE c.id=? AND c.deleted_at IS NULL`, id)
@@ -5258,7 +5262,7 @@ func (s *Store) GetNodeComment(ctx context.Context, id int64) (*model.NodeCommen
 func (s *Store) ListNodeComments(ctx context.Context, nodeID int64) ([]*model.NodeComment, error) {
 	rows, err := s.conn(ctx).QueryContext(ctx,
 		`SELECT c.id, c.node_id, c.user_id, c.body, c.created_at, c.updated_at,
-		        COALESCE(NULLIF(u.display_name, ''), u.email)
+		        COALESCE(NULLIF(u.display_name, ''), NULLIF(u.email,''), u.username, '')
 		 FROM node_comments c
 		 LEFT JOIN users u ON u.id = c.user_id
 		 WHERE c.node_id=? AND c.deleted_at IS NULL

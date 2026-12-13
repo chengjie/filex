@@ -193,7 +193,8 @@ type searchResult struct {
 	// in hosts that have no idea which filex account the session belongs to,
 	// so a raw `owner_id` it cannot compare against anything is a number, not
 	// an owner. Omitted when false, exactly like the listing's key.
-	OwnerSelf bool `json:"owner_self,omitempty"`
+	OwnerSelf     bool `json:"owner_self,omitempty"`
+	LastActorSelf bool `json:"last_actor_self,omitempty"`
 	// E2eRoot is the end-to-end encrypted folder the hit sits in (a wire
 	// path); absent otherwise. See e2eRoots.
 	E2eRoot string `json:"e2e_root,omitempty"`
@@ -287,6 +288,7 @@ func (h *Search) describeHits(ctx context.Context, rows []searchResult) {
 		}
 		if n.LastActorID != nil {
 			n.LastActorName = names[*n.LastActorID]
+			rows[i].LastActorSelf = viewer > 0 && *n.LastActorID == viewer
 		}
 	}
 }

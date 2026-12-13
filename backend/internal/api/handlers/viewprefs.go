@@ -161,7 +161,7 @@ func normaliseFolderViewDefault(raw string) (string, error) {
 	seen := map[string]bool{}
 	for _, c := range in.Hidden {
 		switch c {
-		case "type", "location", "owner", "modified", "size":
+		case "type", "location", "owner", "updated_by", "modified", "size":
 			if !seen[c] {
 				out.Hidden = append(out.Hidden, c)
 				seen[c] = true

@@ -65,7 +65,7 @@ func TestEnvAuthEntries_OIDCAsksForTheExtraScopes(t *testing.T) {
 		return loc.Query().Get("scope")
 	}
 
-	require.Equal(t, "openid profile email", scopesOf(t, ""), "nothing extra by default")
-	require.Equal(t, "openid profile email groups offline_access", scopesOf(t, "groups, offline_access email groups"),
+	require.Equal(t, "openid profile", scopesOf(t, ""), "nothing extra by default")
+	require.Equal(t, "openid profile groups offline_access email", scopesOf(t, "groups, offline_access email groups"),
 		"space or comma, each scope once, the base ones not twice")
 }

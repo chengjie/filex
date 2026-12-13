@@ -146,6 +146,7 @@ func TestOIDCLogoutEnv(t *testing.T) {
 // TestSeedAndAuthEnv — the new seed + LDAP env vars land on the config.
 func TestSeedAndAuthEnv(t *testing.T) {
 	t.Setenv("FILEX_ADMIN_EMAIL", "boss@example.com")
+	t.Setenv("FILEX_ADMIN_USERNAME", "admin")
 	t.Setenv("FILEX_SMTP_HOST", "smtp.example.com")
 	t.Setenv("FILEX_DEFAULT_STORAGE_DRIVER", "local")
 	t.Setenv("FILEX_DEFAULT_STORAGE_PATH", "/srv/files")
@@ -154,6 +155,9 @@ func TestSeedAndAuthEnv(t *testing.T) {
 	cfg, err := Load("")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if cfg.Seed.AdminUsername != "admin" {
+		t.Fatalf("admin username: %q", cfg.Seed.AdminUsername)
 	}
 	if cfg.Seed.AdminEmail != "boss@example.com" {
 		t.Fatalf("admin email: %q", cfg.Seed.AdminEmail)
@@ -331,6 +335,16 @@ func TestAppStoreURLsSetEvenWhenItNamesNoStore(t *testing.T) {
 		if !cfg.AppStoreURLsSet || len(cfg.AppStoreURLs) != n {
 			t.Fatalf("%q: set=%v entries=%v, want set with %d", v, cfg.AppStoreURLsSet, cfg.AppStoreURLs, n)
 		}
+	}
+}
+
+func TestWeComOIDCClientEnv(t *testing.T) {
+	t.Setenv("FILEX_OIDC_WECOM_CLIENT_ID", "silent-client")
+	t.Setenv("FILEX_OIDC_WECOM_CLIENT_SECRET", "test-secret")
+	var cfg Config
+	applyEnv(&cfg)
+	if cfg.Auth.OIDC.WeComClientID != "silent-client" || cfg.Auth.OIDC.WeComClientSecret != "test-secret" {
+		t.Fatal("WeCom OIDC environment configuration not applied")
 	}
 }
 

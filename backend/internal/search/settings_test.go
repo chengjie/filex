@@ -232,6 +232,10 @@ func TestExtractMemory_TheSettingElseTheBudget(t *testing.T) {
 	if want := autoExtractMemory(idx.AppliedMemoryBudget().Bytes, 4); !auto || got != want {
 		t.Errorf("unset: %d MiB auto=%v, want %d MiB from the budget", got>>20, auto, want>>20)
 	}
+	rows[ExtractMemorySetting.Key] = "256"
+	if got, auto := idx.ExtractMemory(ctx, rows); auto || got != 256<<20 {
+		t.Errorf("256: %d MiB auto=%v, want the explicit NAS ceiling", got>>20, auto)
+	}
 	rows[ExtractMemorySetting.Key] = "2048"
 	if got, auto := idx.ExtractMemory(ctx, rows); auto || got != 2048<<20 {
 		t.Errorf("2048: %d MiB auto=%v, want 2048 MiB as set", got>>20, auto)

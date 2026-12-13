@@ -32,8 +32,10 @@ import (
 
 // Config is the top-level runtime configuration object.
 type Config struct {
-	Listen    string `yaml:"listen"`
-	PublicURL string `yaml:"public_url"`
+	OrgSyncCAFile string `yaml:"org_sync_ca_file"` // Optional operator-owned CA for directory sync.
+	OrgSyncConfig string `yaml:"org_sync_config"`  // FILEX_ORG_SYNC_CONFIG: private Casdoor configuration file.
+	Listen        string `yaml:"listen"`
+	PublicURL     string `yaml:"public_url"`
 	// PublicURLSet reports whether the operator actually chose PublicURL,
 	// rather than inheriting DefaultPublicURL.
 	//
@@ -533,6 +535,7 @@ type NFSConfig struct {
 // AuthConfig, so it is not duplicated here.)
 type SeedConfig struct {
 	AdminEmail    string `yaml:"admin_email"`
+	AdminUsername string `yaml:"admin_username"`
 	AdminPassword string `yaml:"admin_password"`
 	// SiteName seeds the Display name (`branding.name`, FILEX_SITE_NAME):
 	// the one name of the instance, on its pages and in its mails.
@@ -781,12 +784,16 @@ type RegistrationConfig struct {
 
 // OIDCConfig — Keycloak/Auth0/etc.
 type OIDCConfig struct {
-	Issuer       string `yaml:"issuer"`
-	ClientID     string `yaml:"client_id"`
-	ClientSecret string `yaml:"client_secret"`
-	RedirectURL  string `yaml:"redirect_url"`
-	RoleClaim    string `yaml:"role_claim"`
-	AdminGroup   string `yaml:"admin_group"`
+	AllowNoEmail bool `yaml:"allow_no_email"`
+	// Optional second client on the same issuer for WeCom in-app authorization.
+	WeComClientID     string `yaml:"wecom_client_id"`
+	WeComClientSecret string `yaml:"wecom_client_secret"`
+	Issuer            string `yaml:"issuer"`
+	ClientID          string `yaml:"client_id"`
+	ClientSecret      string `yaml:"client_secret"`
+	RedirectURL       string `yaml:"redirect_url"`
+	RoleClaim         string `yaml:"role_claim"`
+	AdminGroup        string `yaml:"admin_group"`
 	// ExtraScopes are asked for besides openid, profile and email
 	// (FILEX_OIDC_EXTRA_SCOPES): space- or comma-separated, read like the
 	// Scopes box of a provider added in the panel (authsetup.ExtraScopes).
@@ -1517,6 +1524,12 @@ func applyEnv(c *Config) {
 		c.TLS.ACMEDirectory = strings.TrimSpace(v)
 	}
 	pluginsSpoken := false
+	if v := os.Getenv("FILEX_ORG_SYNC_CA_FILE"); v != "" {
+		c.OrgSyncCAFile = v
+	}
+	if v := os.Getenv("FILEX_ORG_SYNC_CONFIG"); v != "" {
+		c.OrgSyncConfig = v
+	}
 	if v, ok := os.LookupEnv("FILEX_PLUGINS_DISABLED"); ok && v != "" {
 		pluginsSpoken = true
 		c.PluginsDisabled = v == "1" || strings.EqualFold(v, "true")
@@ -1779,6 +1792,15 @@ func applyEnv(c *Config) {
 	}
 	if v := os.Getenv("FILEX_AUTH_RECOVERY_LOGIN"); v != "" {
 		c.Auth.RecoveryLogin = !(v == "0" || strings.EqualFold(v, "false") || strings.EqualFold(v, "no") || strings.EqualFold(v, "off"))
+	}
+	if v := os.Getenv("FILEX_OIDC_ALLOW_NO_EMAIL"); v != "" {
+		c.Auth.OIDC.AllowNoEmail = (v == "1" || strings.EqualFold(v, "true") || strings.EqualFold(v, "yes") || strings.EqualFold(v, "on"))
+	}
+	if v := os.Getenv("FILEX_OIDC_WECOM_CLIENT_ID"); v != "" {
+		c.Auth.OIDC.WeComClientID = v
+	}
+	if v := os.Getenv("FILEX_OIDC_WECOM_CLIENT_SECRET"); v != "" {
+		c.Auth.OIDC.WeComClientSecret = v
 	}
 	if v := getenvFirst("FILEX_OIDC_ISSUER", "FILEX_AUTH_OIDC_ISSUER"); v != "" {
 		c.Auth.OIDC.Issuer = v
@@ -2181,6 +2203,9 @@ func applyEnv(c *Config) {
 	// ── Boot seeds (env → DB rows on first boot, only-if-absent) ──────
 	if v := os.Getenv("FILEX_ADMIN_EMAIL"); v != "" {
 		c.Seed.AdminEmail = v
+	}
+	if v := os.Getenv("FILEX_ADMIN_USERNAME"); v != "" {
+		c.Seed.AdminUsername = v
 	}
 	if v := os.Getenv("FILEX_ADMIN_PASSWORD"); v != "" {
 		c.Seed.AdminPassword = v

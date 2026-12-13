@@ -38,11 +38,14 @@ type GroupLink struct {
 //
 // ProviderID scopes the group to one tenant; nil is install-wide.
 type Group struct {
-	ID          int64  `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	ProviderID  *int64 `json:"provider_id,omitempty"`
-	RoleID      *int64 `json:"role_id"`
+	// Organization ancestry is used ONLY for folder grants, never membership or roles.
+	FilexnasParentID *int64 `json:"filexnas_parent_id,omitempty"`
+	FilexnasDisabled bool   `json:"filexnas_disabled,omitempty"`
+	ID               int64  `json:"id"`
+	Name             string `json:"name"`
+	Description      string `json:"description"`
+	ProviderID       *int64 `json:"provider_id,omitempty"`
+	RoleID           *int64 `json:"role_id"`
 	// GivesAdmin: the group makes its members administrators — the
 	// built-in Administrator role, full access — instead of giving a role
 	// (migration 00086). RoleID is then nil.

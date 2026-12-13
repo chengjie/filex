@@ -54,6 +54,7 @@ import (
 	"github.com/brf-tech/filex/backend/internal/officeengine"
 	"github.com/brf-tech/filex/backend/internal/onlyoffice"
 	"github.com/brf-tech/filex/backend/internal/ops"
+	"github.com/brf-tech/filex/backend/internal/orgsync"
 	"github.com/brf-tech/filex/backend/internal/perm"
 	"github.com/brf-tech/filex/backend/internal/permgap"
 	"github.com/brf-tech/filex/backend/internal/plugin"
@@ -107,6 +108,7 @@ import (
 
 // Server is the high-level wrapper around HTTP + workers.
 type Server struct {
+	orgSync         *orgsync.Manager
 	cfg             config.Config
 	addr            *publicaddr.Address
 	store           db.Store
@@ -1610,7 +1612,20 @@ func New(ctx context.Context, cfg config.Config, embedFS embed.FS) (*Server, err
 		// What filex's own ACME last did per address, for the tenant screen.
 		srvObj.domains.ACME = &tenantdomain.ACMEStatus{}
 	}
+	var directoryCfg *orgsync.Config
+	if cfg.OrgSyncConfig != "" {
+		c, e := orgsync.LoadConfig(cfg.OrgSyncConfig)
+		if e != nil {
+			return nil, e
+		}
+		directoryCfg = &c
+	}
+	srvObj.orgSync, err = orgsync.NewManager(ctx, sqlDB, cfg.DB.Driver, store, cfg.SecretKey, cfg.OrgSyncCAFile, directoryCfg)
+	if err != nil {
+		return nil, fmt.Errorf("org sync initialization failed: %w", err)
+	}
 	deps := &api.Deps{
+		OrgSyncManager: srvObj.orgSync,
 		// The apps' route addresses, shared with filex's own TLS (ACME's
 		// host policy reads shortlink.Live).
 		Routes:                   shortlink.Live(),
@@ -2236,7 +2251,7 @@ func (s *Server) releaseStagingFor(ctx context.Context, nodeID int64) {
 // Start runs first-run, prints the banner, starts the worker, and serves
 // HTTP. Blocks until ctx is cancelled.
 func (s *Server) Start(ctx context.Context) error {
-	fr, err := FirstRun(ctx, s.store, s.cfg.DataDir, s.cfg.Seed.AdminEmail, s.cfg.Seed.AdminPassword)
+	fr, err := FirstRun(ctx, s.store, s.cfg.DataDir, s.cfg.Seed.AdminEmail, s.cfg.Seed.AdminPassword, s.cfg.Seed.AdminUsername)
 	if err != nil {
 		return fmt.Errorf("server: first run: %w", err)
 	}
@@ -2265,6 +2280,9 @@ func (s *Server) Start(ctx context.Context) error {
 
 	if err := s.worker.Start(ctx); err != nil {
 		slog.Warn("sync worker failed to start", slog.String("err", err.Error()))
+	}
+	if s.orgSync != nil {
+		go s.orgSync.Start(ctx)
 	}
 	if s.ops != nil {
 		go s.ops.Run(ctx)
@@ -2674,13 +2692,16 @@ func envAuthEntries(ctx context.Context, cfg config.Config, store db.Store, logi
 			// took once (authsetup.EnvTrustEmail).
 			trustEmail, trustByUpgrade := authsetup.EnvTrustEmail(ctx, store, cfg.Auth.OIDC.TrustEmail)
 			oidcCfg := map[string]any{
-				"issuer":        cfg.Auth.OIDC.Issuer,
-				"client_id":     cfg.Auth.OIDC.ClientID,
-				"client_secret": cfg.Auth.OIDC.ClientSecret,
-				"redirect_url":  cfg.Auth.OIDC.RedirectURL,
-				"role_claim":    cfg.Auth.OIDC.RoleClaim,
-				"admin_group":   cfg.Auth.OIDC.AdminGroup,
-				"trust_email":   trustEmail,
+				"allow_no_email":      cfg.Auth.OIDC.AllowNoEmail,
+				"wecom_client_id":     cfg.Auth.OIDC.WeComClientID,
+				"wecom_client_secret": cfg.Auth.OIDC.WeComClientSecret,
+				"issuer":              cfg.Auth.OIDC.Issuer,
+				"client_id":           cfg.Auth.OIDC.ClientID,
+				"client_secret":       cfg.Auth.OIDC.ClientSecret,
+				"redirect_url":        cfg.Auth.OIDC.RedirectURL,
+				"role_claim":          cfg.Auth.OIDC.RoleClaim,
+				"admin_group":         cfg.Auth.OIDC.AdminGroup,
+				"trust_email":         trustEmail,
 			}
 			// FILEX_OIDC_EXTRA_SCOPES, read like the panel's Scopes box. Before
 			// 0.60.2 the environment's provider could not ask for any scope

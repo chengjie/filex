@@ -27,7 +27,7 @@ SSO is **optional and additive**: you can run local password login, OIDC, or
    │  ◄── session cookie ────────│                              │
 ```
 
-1. filex redirects the browser to the IdP with the `openid profile email` scopes
+1. filex redirects the browser to the IdP with the `openid profile` scopes (the filexnas default)
    (and any you add with `FILEX_OIDC_EXTRA_SCOPES`) and a random `state` (stored
    in a short-lived cookie).
 2. The IdP authenticates the user and redirects back to filex's `redirect_url`.
@@ -497,7 +497,7 @@ affected.
 | `FILEX_OIDC_TRUST_EMAIL` | no | `true` takes every address the provider sends as verified, `email_verified` or not. Unset: the answer the upgrade to 0.50 took once (on when the database had accounts that came through SSO), off on a fresh install. See [Trust this provider's email addresses](#trust-this-providers-email-addresses). |
 
 The legacy `FILEX_AUTH_OIDC_*` prefix is also accepted for all OIDC keys.
-The requested scopes are `openid profile email`, plus `FILEX_OIDC_EXTRA_SCOPES`.
+The requested scopes in filexnas are `openid profile`, plus `FILEX_OIDC_EXTRA_SCOPES`.
 The Helm chart's key for each variable (`auth.oidc.*`):
 [INSTALLATION.md → Sign-in settings in the chart](INSTALLATION.md#sign-in-settings-in-the-chart).
 
@@ -518,8 +518,8 @@ FILEX_OIDC_ADMIN_GROUP=filex-admins
 ```
 
 The value is space- or comma-separated (`groups offline_access` and
-`groups,offline_access` are the same), `openid`, `profile` and `email` are
-always asked for and need not be named, and a scope named twice is asked for
+`groups,offline_access` are the same), `openid` and `profile` are
+always asked for; request `email` explicitly when needed, and a scope named twice is asked for
 once. A provider added on the [Identity providers page](#managing-providers-on-the-identity-providers-page)
 has the same list in its **Scopes** box, read the same way. Before 0.60.2 the
 provider the environment defines could not ask for anything beyond `openid

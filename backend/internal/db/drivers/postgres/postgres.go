@@ -26,6 +26,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/brf-tech/filex/backend/internal/db"
+	"github.com/brf-tech/filex/backend/internal/db/oidcstore"
 	"github.com/brf-tech/filex/backend/internal/model"
 	"github.com/brf-tech/filex/backend/internal/namefold"
 	"github.com/brf-tech/filex/backend/internal/pathkey"
@@ -88,7 +89,7 @@ func (Driver) ClassifyConnectError(err error) db.ConnectErrorClass {
 
 // NewStore returns a Store backed by the given *sql.DB.
 func (Driver) NewStore(sqlDB *sql.DB) db.Store {
-	s := &Store{db: sqlDB, CatalogueFolderSQL: &db.CatalogueFolderSQL{DB: sqlDB, Dialect: db.CatalogueDialect{
+	s := &Store{Repository: oidcstore.New(sqlDB, "postgres"), db: sqlDB, CatalogueFolderSQL: &db.CatalogueFolderSQL{DB: sqlDB, Dialect: db.CatalogueDialect{
 		// The lazy catalogue's folder state (00059), written once in
 		// internal/db: $N placeholders and real timestamps are all that differ.
 		Placeholders: db.DollarPlaceholders,
@@ -180,6 +181,7 @@ func (Driver) NewStore(sqlDB *sql.DB) db.Store {
 // $N substitution are filled in; the rest delegate to TODOs that callers
 // will recognize.
 type Store struct {
+	*oidcstore.Repository
 	db *sql.DB
 	// The catalogue_folders methods (internal/db catalogue_folders_sql.go).
 	*db.CatalogueFolderSQL
@@ -1182,7 +1184,7 @@ func (s *Store) SearchNodes(ctx context.Context, storageID int64, m model.NameMa
 // full TOTP state (enabled flag + pending/active secret + recovery codes)
 // — earlier this projection omitted totp_enabled, which silently disabled
 // the login second-factor check on Postgres.
-const userCols = `id, email, COALESCE(display_name,''), COALESCE(password_hash,''), role, ` +
+const userCols = `id, COALESCE(email,''), COALESCE(display_name,''), COALESCE(password_hash,''), role, ` +
 	`COALESCE(totp_secret,''), COALESCE(totp_pending_secret,''), COALESCE(totp_enabled,FALSE), ` +
 	`COALESCE(totp_recovery_codes_json::text,'[]'), locale, timezone, created_at, updated_at, last_login_at, ` +
 	`provider_id, COALESCE(oidc_subject,''), COALESCE(quota_bytes,0), COALESCE(usage_bytes,0), COALESCE(enabled,TRUE), ` +
@@ -1194,7 +1196,7 @@ func (s *Store) CreateUser(ctx context.Context, email, hash, role, locale, tz st
 	// supertenant); OIDC JIT overrides via SetUserProvider. See sqlite driver.
 	row := s.conn(ctx).QueryRowContext(ctx,
 		`INSERT INTO users (email, password_hash, role, locale, timezone, provider_id)
-		 VALUES ($1,$2,$3,$4,$5, (SELECT id FROM providers WHERE slug='default'))
+		 VALUES (NULLIF($1,''),$2,$3,$4,$5, (SELECT id FROM providers WHERE slug='default'))
 		 RETURNING `+userCols,
 		email, hash, role, locale, tz)
 	return scanUser(row)
@@ -2973,7 +2975,7 @@ func (s *Store) DeleteSessionsForUser(ctx context.Context, userID int64, exceptT
 
 // UpdateUserEmail changes a user's email address.
 func (s *Store) UpdateUserEmail(ctx context.Context, id int64, email string) error {
-	_, err := s.conn(ctx).ExecContext(ctx, `UPDATE users SET email=$1, updated_at=NOW() WHERE id=$2`, email, id)
+	_, err := s.conn(ctx).ExecContext(ctx, `UPDATE users SET email=NULLIF($1,''), updated_at=NOW() WHERE id=$2`, email, id)
 	return err
 }
 
@@ -4859,7 +4861,7 @@ func (s *Store) CreateNodeComment(ctx context.Context, c *model.NodeComment) (*m
 func (s *Store) GetNodeComment(ctx context.Context, id int64) (*model.NodeComment, error) {
 	row := s.conn(ctx).QueryRowContext(ctx,
 		`SELECT c.id, c.node_id, c.user_id, c.body, c.created_at, c.updated_at,
-		        COALESCE(NULLIF(u.display_name, ''), u.email)
+		        COALESCE(NULLIF(u.display_name, ''), NULLIF(u.email,''), u.username, '')
 		 FROM node_comments c
 		 LEFT JOIN users u ON u.id = c.user_id
 		 WHERE c.id=$1 AND c.deleted_at IS NULL`, id)
@@ -4872,7 +4874,7 @@ func (s *Store) GetNodeComment(ctx context.Context, id int64) (*model.NodeCommen
 func (s *Store) ListNodeComments(ctx context.Context, nodeID int64) ([]*model.NodeComment, error) {
 	rows, err := s.conn(ctx).QueryContext(ctx,
 		`SELECT c.id, c.node_id, c.user_id, c.body, c.created_at, c.updated_at,
-		        COALESCE(NULLIF(u.display_name, ''), u.email)
+		        COALESCE(NULLIF(u.display_name, ''), NULLIF(u.email,''), u.username, '')
 		 FROM node_comments c
 		 LEFT JOIN users u ON u.id = c.user_id
 		 WHERE c.node_id=$1 AND c.deleted_at IS NULL
