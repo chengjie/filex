@@ -186,6 +186,8 @@ New here? Start with [Installation](INSTALLATION.md), then add a storage
   embeds, what never mirrors (document space, machine text), mixed-direction
   text, and the logical-properties rule the RTL guard test enforces
 
+- [WeDrive read-only plugin](WEDRIVE-PLUGIN.md) - enterprise WeDrive storage (filexnas).
+
 ## Reaching filex without a browser
 
 - [Protocols](PROTOCOLS.md) - the map: which protocols filex connects *to*, which
