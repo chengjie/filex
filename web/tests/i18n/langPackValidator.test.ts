@@ -27,6 +27,12 @@ const SCRIPT = path.join(ROOT, 'scripts', 'i18n-validate.mjs');
 const src = loadSources(ROOT);
 const cat = V.loadCatalogue({ src: ROOT });
 
+it('validates every server phrase exported to a running instance, including rejected encryption requests', () => {
+  const server = Object.fromEntries(Object.entries(cat.strings).filter(([key]) => key.startsWith('server.')));
+  expect(server).toEqual(src.server);
+  expect(server['server.notify.e2e.request_decided.title_rejected']).toBe('Encryption request rejected: {folder}');
+});
+
 // vue-i18n's own parser, the one the admin panel compiles with.
 const req = createRequire(path.join(ROOT, 'web', 'package.json'));
 const vi18n = fs.realpathSync(req.resolve('vue-i18n/package.json'));

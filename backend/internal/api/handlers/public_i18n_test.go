@@ -108,3 +108,20 @@ func TestPublicPages_WrongPinSpeaksTheSameLanguage(t *testing.T) {
 	require.Contains(t, body, "PIN yanlış")
 	require.NotContains(t, body, "Wrong PIN")
 }
+
+func TestPublicPages_ChineseGateAndFolder(t *testing.T) {
+	useChinesePack(t)
+	h, sh, pin := pinShare(t, "en")
+	for _, tag := range []string{"zh", "zh-CN", "zh-Hans-CN", "zh-TW"} {
+		gate := publicGet(h, sh.Token, "", tag)
+		require.Contains(t, gate, `<html lang="zh"`)
+		require.Contains(t, gate, "此分享已设置访问码")
+		behind := publicGet(h, sh.Token, "?pin="+pin, tag)
+		require.Contains(t, behind, "下载全部 (ZIP)")
+		require.Contains(t, behind, `<html lang="zh"`)
+	}
+	wrong := publicGet(h, sh.Token, "?pin=0000", "zh-CN")
+	require.Contains(t, wrong, "访问码错误，请重试。")
+	forced := publicGet(h, sh.Token, "?lang=en", "zh-CN")
+	require.Contains(t, forced, "This share is PIN-protected")
+}
