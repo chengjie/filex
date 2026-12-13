@@ -24,6 +24,8 @@ test('the window draws the account language; the system speaks only with nobody 
   assert.equal(uiLocaleFor('tr', 'en-US'), 'tr');
   assert.equal(uiLocaleFor('en', 'tr-TR'), 'en', 'the account outranks the system');
   assert.equal(uiLocaleFor('tr-TR', 'en-US'), 'tr');
+  assert.equal(uiLocaleFor('zh-Hans', 'tr-TR'), 'zh-CN');
+  assert.equal(uiLocaleFor(undefined, 'zh-CN'), 'zh-CN');
   // No account, or one that holds no language: the system's.
   assert.equal(uiLocaleFor(undefined, 'tr-TR'), 'tr');
   assert.equal(uiLocaleFor('', 'en-GB'), 'en');
@@ -60,13 +62,15 @@ test('an older install\'s pinned language goes to an account that holds none, an
   assert.equal(pinToAdopt('tr', ''), 'tr');
   assert.equal(pinToAdopt('en', ''), 'en');
   assert.equal(pinToAdopt('tr', 'en'), null, 'an account that has a language keeps it');
+  assert.equal(pinToAdopt('zh-CN', ''), 'zh-CN');
+  assert.equal(pinToAdopt('zh-CN', 'en'), null);
   assert.equal(pinToAdopt('system', ''), null);
   assert.equal(pinToAdopt(undefined, ''), null);
 });
 
 test('the bell poll names no language: the server says the rows in the account language', () => {
   assert.doesNotMatch(main, /searchParams\.set\('lang'/);
-  assert.match(main, /function effectiveLocale\(\): 'en' \| 'tr' \{\s*return uiLocaleFor\(activeAccount\(state\)\?\.locale, app\.getLocale\(\)\);/);
+  assert.match(main, /function effectiveLocale\(\): 'en' \| 'tr' \| 'zh-CN' \{\s*return uiLocaleFor\(activeAccount\(state\)\?\.locale, app\.getLocale\(\)\);/);
 });
 
 test('the sync engine is started without --lang and restarts when the account language changes', () => {

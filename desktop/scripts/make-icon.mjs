@@ -1,4 +1,4 @@
-// Rasterises the filex SVG into build/icon.png for electron-builder.
+// Rasterises the bundled Web brand into build/icon.png for electron-builder.
 //
 // Why Electron and not a raster library: this repo has no image toolchain, and
 // pulling one in (sharp + its native binaries) to draw one square would be a
@@ -10,10 +10,10 @@
 import { app, BrowserWindow } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SVG = path.resolve(__dirname, '../../web/public/icons/icon.svg');
+const BRAND = path.resolve(__dirname, '../ui/brand.png');
 const OUT = path.resolve(__dirname, '../build/icon.png');
 const ICONS_DIR = path.resolve(__dirname, '../build/icons');
 const SIZE = 1024;
@@ -38,7 +38,7 @@ const APPX_SQUARE = {
 app.commandLine.appendSwitch('disable-gpu');
 
 app.whenReady().then(async () => {
-  const svg = fs.readFileSync(SVG, 'utf8');
+  const imageUrl = 'data:image/png;base64,' + fs.readFileSync(BRAND).toString('base64');
   const win = new BrowserWindow({
     width: SIZE,
     height: SIZE,
@@ -49,16 +49,15 @@ app.whenReady().then(async () => {
     webPreferences: { offscreen: true },
   });
 
-  // The SVG is 512×512; scale it to the icon size rather than re-authoring it,
-  // so the app icon and the PWA icon can never drift apart.
+  // Scale the same public Web logo used by the connection screen.
   const html = `<!doctype html><meta charset="utf-8">
     <style>html,body{margin:0;padding:0;background:transparent}
-    svg{width:${SIZE}px;height:${SIZE}px;display:block}</style>${svg}`;
+    img{width:${SIZE}px;height:${SIZE}px;display:block;object-fit:contain}</style><img src="${imageUrl}">`;
   await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
   // One frame is not always painted yet on the first tick.
   await new Promise((r) => setTimeout(r, 400));
 
-  const image = await win.webContents.capturePage();
+  const image = (await win.webContents.capturePage()).resize({ width: SIZE, height: SIZE });
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, image.toPNG());
 

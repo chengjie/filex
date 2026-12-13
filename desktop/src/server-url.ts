@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 /**
  * Addresses on a filex server, for the main process.
  *
@@ -46,7 +48,7 @@ export function isServerApiUrl(url: string, server: string): boolean {
  * =/drive) cannot be told apart from the page `/drive/` of a server at the
  * root; docs/DEPLOYMENT.md asks for a base that is not one of them.
  */
-const APP_SEGMENTS = new Set(['admin', 'drive', 'files', 'api', 'dav', 's3', 's', 'd', 'u', 'z', 'p', 'embed', 'embed.js']);
+const APP_SEGMENTS = new Set(['admin', 'drive', 'wecom', 'files', 'api', 'dav', 's3', 's', 'd', 'u', 'z', 'p', 'embed', 'embed.js']);
 
 /** The server's own path in a pasted address: `/filex` of `/filex/admin/login`. */
 export function serverBasePath(pathname: string): string {
@@ -67,11 +69,18 @@ export function serverBasePath(pathname: string): string {
 export function normalizeServerUrl(input: string): string {
   let s = (input || '').trim();
   if (!s) throw new Error('server address required');
-  if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
+  if (!/^https?:\/\//i.test(s)) {
+    if (s.includes('://')) throw new Error('server must use HTTP or HTTPS');
+    s = `https://${s}`;
+  }
   const u = new URL(s);
   // Defaulting to https matters: a bare host typed into a desktop app must not
   // silently become a cleartext session carrying a durable token.
-  if (u.protocol !== 'https:' && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') {
+  if (u.username || u.password) throw new Error('server address must not contain credentials');
+  const [a, b] = u.hostname.split('.').map(Number);
+  const privateIP = isIP(u.hostname) === 4 && (a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168));
+  const local = u.hostname === 'localhost' || u.hostname === '[::1]' || privateIP;
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) {
     throw new Error('server must be https (localhost excepted)');
   }
   return `${u.protocol}//${u.host}${serverBasePath(u.pathname)}`;

@@ -9,7 +9,11 @@
 // server and a personal one, or two tenants on the same host, and expects to
 // add both and switch — not to sign out to look at the other.
 
+import { sameAccount } from './account-identity.ts';
+
 export interface Account {
+  userId?: number;
+  displayName?: string;
   id: string;
   serverUrl: string;
   email: string;
@@ -97,7 +101,7 @@ export interface DesktopState {
 
 /** 'system' resolves against the OS at read time, so moving a laptop between
  *  language settings keeps working without a stored value going stale. */
-export type DesktopLocale = 'system' | 'en' | 'tr';
+export type DesktopLocale = 'system' | 'en' | 'tr' | 'zh-CN';
 
 export interface SyncFolder {
   id: string;
@@ -139,9 +143,12 @@ export function findAccount(state: DesktopState, serverUrl: string, email: strin
 /** Adds or REPLACES: signing in again to the same server as the same user
  *  refreshes that account's token instead of stacking duplicates. */
 export function upsertAccount(state: DesktopState, acc: Omit<Account, 'id' | 'addedAt'>): Account {
-  const existing = findAccount(state, acc.serverUrl, acc.email);
+  const existing = state.accounts.find(a => sameAccount(a, acc));
   if (existing) {
     existing.token = acc.token;
+    existing.userId = acc.userId ?? existing.userId;
+    existing.displayName = acc.displayName ?? existing.displayName;
+    existing.email = acc.email;
     // A new token is a new sign-in: whatever the server said about the old
     // one no longer applies.
     delete existing.signedOut;
@@ -173,7 +180,7 @@ export function signIn(
   state: DesktopState,
   acc: Omit<Account, 'id' | 'addedAt'>,
 ): { account: Account; existed: boolean } {
-  const existed = findAccount(state, acc.serverUrl, acc.email) !== null;
+  const existed = state.accounts.some((a) => sameAccount(a, acc));
   return { account: upsertAccount(state, acc), existed };
 }
 

@@ -266,6 +266,12 @@ if (portable.portable) {
   app.setPath('sessionData', dir);
 }
 
+// The display name must not move the existing account or Chromium profile.
+const profilePath = app.getPath('userData');
+const sessionPath = app.getPath('sessionData');
+app.setName('企业网盘');
+app.setPath('userData', profilePath);
+app.setPath('sessionData', sessionPath);
 // ─────────────────────────── Linux package identity ───────────────────────────
 //
 // Before anything asks the OS about us. Both are decided in src/channel.ts.
@@ -678,7 +684,7 @@ function openMainWindow(): void {
     height: 820,
     minWidth: 720,
     minHeight: 520,
-    title: 'filex',
+    title: '企业网盘',
     icon: ICON_PATH,
     autoHideMenuBar: true,
     // ⚠ Both of these are about the first second of the app's life. Electron
@@ -744,7 +750,7 @@ function openMainWindow(): void {
 /** Shows whichever surface matches the current state. */
 function route(): void {
   if (activeAccount(state)) openMainWindow();
-  else openShell('/connect', 'filex - Connect');
+  else openShell('/connect', '企业网盘 - 连接');
 }
 
 // ─────────────────────── native notifications ───────────────────────
@@ -946,7 +952,7 @@ function accountsChanged(): void {
  *  nobody signed in or in a language the window does not draw. One resolver
  *  for the tray, the window and the explorer — three places deciding this for
  *  themselves is how a Turkish menu ends up on an English window. */
-function effectiveLocale(): 'en' | 'tr' {
+function effectiveLocale(): 'en' | 'tr' | 'zh-CN' {
   return uiLocaleFor(activeAccount(state)?.locale, app.getLocale());
 }
 
@@ -1035,21 +1041,55 @@ async function syncAccountLocale(opts: { throttleMs?: number } = {}): Promise<vo
  *  and duplicating it into the main process would be two tables to keep in
  *  step. Anything not listed here has no business being in a tray menu. */
 const TRAY_STRINGS: Bilingual = {
-  signedOut: ['Not signed in', 'Giriş yapılmadı'],
-  open: ['Open filex', "filex'i aç"],
-  signedOutSuffix: ['signed out', 'oturum kapalı'],
-  pause: ['Pause sync', 'Eşitlemeyi duraklat'],
-  resume: ['Resume sync', 'Eşitlemeyi sürdür'],
-  pausedState: ['sync paused', 'eşitleme duraklatıldı'],
-  syncingState: ['syncing…', 'eşitleniyor…'],
-  failingState: ['a folder could not be synced - see App settings', 'bir klasör eşitlenemedi - Uygulama ayarları’na bak'],
-  updateReady: ['Update {v} ready - installs itself (or now)', '{v} güncellemesi hazır - kendiliğinden kurulur (ya da şimdi)'],
-  settings: ['App settings…', 'Uygulama ayarları…'],
-  quit: ['Quit filex', "filex'ten çık"],
+  signedOut: ['Not signed in', 'Giriş yapılmadı', "尚未登录"],
+  open: ['Open filex', "filex'i aç", "打开企业网盘"],
+  signedOutSuffix: ['signed out', 'oturum kapalı', "已退出登录"],
+  pause: ['Pause sync', 'Eşitlemeyi duraklat', "暂停同步"],
+  resume: ['Resume sync', 'Eşitlemeyi sürdür', "继续同步"],
+  pausedState: ['sync paused', 'eşitleme duraklatıldı', "同步已暂停"],
+  syncingState: ['syncing…', 'eşitleniyor…', "正在同步…"],
+  failingState: ['a folder could not be synced - see App settings', 'bir klasör eşitlenemedi - Uygulama ayarları’na bak', "有文件夹无法同步，请查看应用设置"],
+  updateReady: ['Update {v} ready - installs itself (or now)', '{v} güncellemesi hazır - kendiliğinden kurulur (ya da şimdi)', "更新 {v} 已就绪，即将自动安装（也可立即安装）"],
+  settings: ['App settings…', 'Uygulama ayarları…', "应用设置…"],
+  quit: ['Quit filex', "filex'ten çık", "退出企业网盘"],
 };
 
 function trayText(key: string, vars: Record<string, string> = {}): string {
   return bilingual(TRAY_STRINGS, key, effectiveLocale(), vars);
+}
+
+// macOS creates an English fallback menu when no application menu is supplied.
+function refreshNativeMenu(): void {
+  if (process.platform !== 'darwin') return;
+  const label = (zh: string) => effectiveLocale() === 'zh-CN' ? zh : undefined;
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: app.getName(), submenu: [
+      { role: 'about', label: label('关于 ' + app.getName()) },
+      { type: 'separator' },
+      { role: 'services', label: label('服务') },
+      { type: 'separator' },
+      { role: 'hide', label: label('隐藏 ' + app.getName()) },
+      { role: 'hideOthers', label: label('隐藏其他应用') },
+      { role: 'unhide', label: label('显示全部') },
+      { type: 'separator' },
+      { role: 'quit', label: label('退出 ' + app.getName()) },
+    ] },
+    { role: 'fileMenu', label: label('文件'), submenu: [{role: 'close', label: label('关闭窗口')}] },
+    { role: 'editMenu', label: label('编辑'), submenu: [
+      { role: 'undo', label: label('撤销') }, { role: 'redo', label: label('重做') },
+      { type: 'separator' },
+      { role: 'cut', label: label('剪切') }, { role: 'copy', label: label('复制') },
+      { role: 'paste', label: label('粘贴') }, { role: 'selectAll', label: label('全选') },
+    ] },
+    { role: 'viewMenu', label: label('显示'), submenu: [
+      {role: 'resetZoom', label: label('实际大小')}, {role: 'zoomIn', label: label('放大')},
+      {role: 'zoomOut', label: label('缩小')}, {role: 'togglefullscreen', label: label('切换全屏')},
+    ] },
+    { role: 'windowMenu', label: label('窗口'), submenu: [
+      {role: 'minimize', label: label('最小化')}, {role: 'zoom', label: label('缩放')},
+      {role: 'front', label: label('前置全部窗口')},
+    ] },
+  ]));
 }
 
 function refreshTray(): void {
@@ -1124,7 +1164,7 @@ async function completeAuth(state_: string, code: string): Promise<void> {
   const k = keychain();
   if (k !== 'ok') throw keychainRefusal(k);
   const attempt = pendingAuth;
-  const { token, email } = await exchangeCode(attempt, state_, code);
+  const { token, email, user_id, username, display_name } = await exchangeCode(attempt, state_, code);
   // Only clear the attempt once it actually worked: a mistyped code must leave
   // the user able to try again rather than sending them back to the start.
   pendingAuth = null;
@@ -1133,6 +1173,8 @@ async function completeAuth(state_: string, code: string): Promise<void> {
     serverUrl: attempt.serverUrl,
     email,
     token,
+    userId: user_id,
+    displayName: display_name || username || email,
     ...(attempt.insecureSkipTLSVerify ? { insecureSkipTLSVerify: true } : {}),
   });
   saveState(state);
@@ -1925,25 +1967,22 @@ async function setSyncPaused(paused: boolean): Promise<void> {
 /** Native-dialog strings for the keep flow. The window carries the real
  *  catalogue; these render in OS dialogs, which the renderer cannot draw. */
 const SYNC_STRINGS: Bilingual = {
-  rootTitle: ['Choose where filex keeps folders on this computer', 'filex klasörlerinin bu bilgisayarda tutulacağı yeri seç'],
-  rootButton: ['Use this folder', 'Bu klasörü kullan'],
-  unkeepTitle: ['Keep online only', 'Yalnızca çevrimiçi tut'],
-  unkeepMessage: ['Stop keeping “{name}” on this computer?', '“{name}” bilgisayarda tutulmayı bıraksın mı?'],
+  rootTitle: ['Choose where filex keeps folders on this computer', 'filex klasörlerinin bu bilgisayarda tutulacağı yeri seç', "选择本机 filex 文件夹位置"],
+  rootButton: ['Use this folder', 'Bu klasörü kullan', "使用此文件夹"],
+  unkeepTitle: ['Keep online only', 'Yalnızca çevrimiçi tut', "仅保留在线文件"],
+  unkeepMessage: ['Stop keeping “{name}” on this computer?', '“{name}” bilgisayarda tutulmayı bıraksın mı?', "停止在本机保留“{name}”？"],
   unkeepDetail: [
     'The folder stays on the server and in this window. What should happen to the local copy?',
-    'Klasör sunucuda ve bu penceredeki görünümde durur. Yerel kopyaya ne olsun?',
-  ],
-  unkeepTrash: ['Move local copy to Trash', 'Yerel kopyayı Çöp Kutusuna taşı'],
-  unkeepLeave: ['Leave the local copy', 'Yerel kopya yerinde kalsın'],
-  cancel: ['Cancel', 'Vazgeç'],
+    'Klasör sunucuda ve bu penceredeki görünümde durur. Yerel kopyaya ne olsun?', "服务器和应用中的文件夹会保留，如何处理本机副本？"],
+  unkeepTrash: ['Move local copy to Trash', 'Yerel kopyayı Çöp Kutusuna taşı', "将本机副本移到废纸篓"],
+  unkeepLeave: ['Leave the local copy', 'Yerel kopya yerinde kalsın', "保留本机副本"],
+  cancel: ['Cancel', 'Vazgeç', "取消"],
   trashFailed: [
     'The folder is no longer kept, but its local copy could not be moved to the Trash: {err}',
-    'Klasör artık tutulmuyor ama yerel kopya Çöp Kutusuna taşınamadı: {err}',
-  ],
+    'Klasör artık tutulmuyor ama yerel kopya Çöp Kutusuna taşınamadı: {err}', "已停止保留，但无法将本机副本移到废纸篓：{err}"],
   moveFailed: [
     'Could not move {name} to the new folder: {err}',
-    '{name} yeni klasöre taşınamadı: {err}',
-  ],
+    '{name} yeni klasöre taşınamadı: {err}', "无法将 {name} 移到新文件夹：{err}"],
   rootNested: [
     'Pick a folder that is not inside the current one (and does not contain it).',
     'Şu ankinin içinde olmayan (ve onu içermeyen) bir klasör seç.',
@@ -1961,10 +2000,10 @@ const SYNC_STRINGS: Bilingual = {
     'Bağlandığında filex /media, /run/media ve /mnt altındaki her klasörü okuyup yazabilir - yalnızca bunu değil, hepsini. Buna razıysan bir terminalde bunu bir kez çalıştır, sonra klasörü yeniden seç:\n\n{command}',
   ],
   mediaCopy: ['Copy the command', 'Komutu kopyala'],
-  unexpectedTitle: ['filex hit an unexpected error', 'filex beklenmedik bir hatayla karşılaştı'],
-  discardTitle: ['Delete held items from this computer', 'Bekleyen öğeleri bu bilgisayardan sil'],
-  discardMessageOne: ['Delete the 1 held item from this computer?', 'Bekleyen 1 öğe bu bilgisayardan silinsin mi?'],
-  discardMessage: ['Delete the {n} held items from this computer?', 'Bekleyen {n} öğe bu bilgisayardan silinsin mi?'],
+  unexpectedTitle: ['filex hit an unexpected error', 'filex beklenmedik bir hatayla karşılaştı', "filex 遇到意外错误"],
+  discardTitle: ['Delete held items from this computer', 'Bekleyen öğeleri bu bilgisayardan sil', "从此电脑删除暂缓项目"],
+  discardMessageOne: ['Delete the 1 held item from this computer?', 'Bekleyen 1 öğe bu bilgisayardan silinsin mi?', "从此电脑删除这 1 个暂缓项目？"],
+  discardMessage: ['Delete the {n} held items from this computer?', 'Bekleyen {n} öğe bu bilgisayardan silinsin mi?', "从此电脑删除这 {n} 个暂缓项目？"],
   discardDetail: [
     'Only the files the server still has an identical copy of - in your trash there, or in another folder - are deleted from this computer, so nothing is lost. The others stay here and keep waiting, and filex says why. Nothing on the server changes.\n\n{local}',
     'Yalnızca sunucuda birebir aynı kopyası duran dosyalar (oradaki Çöp kutunuzda ya da başka bir klasörde) bu bilgisayardan silinir; böylece hiçbir şey kaybolmaz. Diğerleri burada kalır ve beklemeye devam eder; filex nedenini söyler. Sunucuda hiçbir şey değişmez.\n\n{local}',
@@ -1974,7 +2013,7 @@ const SYNC_STRINGS: Bilingual = {
     'This folder belongs to an account that is not signed in here, so the server cannot be asked which of these files it still has.',
     'Bu klasör burada oturumu açık olmayan bir hesaba ait; sunucuya bu dosyalardan hangilerinin kopyasını tuttuğu sorulamıyor.',
   ],
-  discardButton: ['Delete from this computer', 'Bu bilgisayardan sil'],
+  discardButton: ['Delete from this computer', 'Bu bilgisayardan sil', "从此电脑删除"],
   holdTitle: ['Items held for a decision', 'Karar bekleyen öğeler'],
   holdFailed: ['filex could not do that: {err}', 'filex bunu yapamadı: {err}'],
   signedOutTitle: ['{email} is signed out of {host}', '{email}, {host} oturumundan çıkarıldı'],
@@ -1982,11 +2021,10 @@ const SYNC_STRINGS: Bilingual = {
     "The server no longer accepts this computer's sign-in, so sync for this account has stopped. Open filex and choose Reconnect.",
     "Sunucu bu bilgisayarın oturumunu artık kabul etmiyor; bu hesabın eşitlemesi durdu. filex'i açıp Yeniden bağlan'ı seç.",
   ],
-  dragFailedTitle: ['Drag out failed', 'Dışarı sürükleme başarısız'],
+  dragFailedTitle: ['Drag out failed', 'Dışarı sürükleme başarısız', "拖出文件失败"],
   dragFailedBody: [
     'The files were dropped in {dir} but could not be downloaded there: {err}',
-    'Dosyalar {dir} klasörüne bırakıldı ama oraya indirilemedi: {err}',
-  ],
+    'Dosyalar {dir} klasörüne bırakıldı ama oraya indirilemedi: {err}', "文件已拖到 {dir}，但无法下载到该位置：{err}"],
 };
 
 function syncText(key: string, vars: Record<string, string> = {}): string {
@@ -2431,7 +2469,7 @@ interface LiveOpenWith {
   hardUntil: number;
   /** At least one edit reached the local file. */
   wroteBack: boolean;
-  /** #184 — the person's file, watched for changes made outside filex. Its
+  /** #184 - the person's file, watched for changes made outside filex. Its
    *  baseline is the version filex last read or wrote: what a save may
    *  replace. */
   monitor: LocalDocMonitor;
@@ -2443,7 +2481,7 @@ interface LiveOpenWith {
    *  answer): saves go to a conflict copy beside the document, never over
    *  it. `path` is null until the first one is written. */
   fork: { path: string | null; version: LocalVersion | null } | null;
-  /** #151 — where this session's saves in another format go: `rapor.docx`
+  /** #151 - where this session's saves in another format go: `rapor.docx`
    *  beside `rapor.doc`, made by the first one (openwith.ts writeBesideSave),
    *  and the version filex wrote there. null until then. */
   beside: BesideTarget | null;
@@ -2524,8 +2562,8 @@ function openWithQuietMs(): number {
 }
 
 const OPEN_WITH_STRINGS: Bilingual = {
-  ok: ['OK', 'Tamam'],
-  cancel: ['Cancel', 'Vazgeç'],
+  ok: ['OK', 'Tamam', "确定"],
+  cancel: ['Cancel', 'Vazgeç', "取消"],
   notFileTitle: ['filex opens files, not folders', 'filex klasörleri değil dosyaları açar'],
   notFileDetail: [
     'Open a folder from the filex window, or keep it on this computer from there.',
@@ -2560,92 +2598,87 @@ const OPEN_WITH_STRINGS: Bilingual = {
     'filex: opens the kinds of file the apps on your filex servers open',
     'filex: filex sunucularındaki uygulamaların açtığı dosya türlerini açar',
   ],
-  signInTitle: ['Sign in to filex first', "Önce filex'e giriş yap"],
+  signInTitle: ['Sign in to filex first', "Önce filex'e giriş yap", "请先登录 filex"],
   signInBody: [
     'There is no filex account on this computer yet, so there is nowhere to open {name}.',
-    'Bu bilgisayarda henüz filex hesabı yok, bu yüzden {name} açılacak bir yer yok.',
-  ],
+    'Bu bilgisayarda henüz filex hesabı yok, bu yüzden {name} açılacak bir yer yok.', "本机尚未添加 filex 账号，无法打开 {name}。"],
   signInDetail: [
     'Add your server in the window that just opened, then open the document again.',
     'Az önce açılan pencereden sunucunu ekle, sonra belgeyi yeniden aç.',
-  ],
-  openFailedTitle: ['filex could not open {name}', 'filex {name} dosyasını açamadı'],
-  openingTitle: ['Opening {name}…', '{name} açılıyor…'],
+    "请在刚打开的窗口中添加服务器，再重新打开文档。"],
+  openFailedTitle: ['filex could not open {name}', 'filex {name} dosyasını açamadı', "无法打开 {name}"],
+  openingTitle: ['Opening {name}…', '{name} açılıyor…', "正在打开 {name}…"],
   openingBody: [
     'filex is putting a working copy on your server; the editor opens when it is there.',
-    'filex sunucuna bir çalışma kopyası koyuyor; kopya oraya varınca düzenleyici açılır.',
+    'filex sunucuna bir çalışma kopyası koyuyor; kopya oraya varınca düzenleyici açılır.', "正在服务器准备工作副本，准备完成后将打开编辑器。",
   ],
   openFailedDetail: [
     'The document on this computer has not been touched.',
-    'Bu bilgisayardaki belgeye dokunulmadı.',
-  ],
+    'Bu bilgisayardaki belgeye dokunulmadı.', "本机文档未被修改。"],
   bannerScratch: [
     'filex is editing a copy - every save is written back to {file}',
-    'filex bir kopya üzerinde çalışıyor - her kayıt {file} dosyasına geri yazılır',
+    'filex bir kopya üzerinde çalışıyor - her kayıt {file} dosyasına geri yazılır', "正在编辑副本，每次保存都会写回 {file}",
   ],
   bannerTwin: [
     'Synced folder - saving goes to the server, and sync brings it back to {file}',
-    'Eşitlenen klasör - kayıt sunucuya gider, eşitleme {file} dosyasına geri getirir',
+    'Eşitlenen klasör - kayıt sunucuya gider, eşitleme {file} dosyasına geri getirir', "同步文件夹：保存到服务器后，将同步回 {file}",
   ],
   // #184 — the document changed outside filex while it was open.
   bannerFork: [
     'Keeping both versions - your saves go to {file}',
-    'İki sürüm de tutuluyor - kayıtların {file} dosyasına gidiyor',
+    'İki sürüm de tutuluyor - kayıtların {file} dosyasına gidiyor', "保留两个版本：编辑内容将保存到 {file}",
   ],
   bannerForkPending: [
     'Keeping both versions - your next save goes beside {file} as a separate copy',
-    'İki sürüm de tutuluyor - bir sonraki kaydın {file} dosyasının yanına ayrı bir kopya olarak gider',
+    'İki sürüm de tutuluyor - bir sonraki kaydın {file} dosyasının yanına ayrı bir kopya olarak gider', "保留两个版本：下次保存将写入 {file} 旁边的独立副本",
   ],
-  outsideTitle: ['{name} changed outside filex', '{name} filex dışında değişti'],
+  outsideTitle: ['{name} changed outside filex', '{name} filex dışında değişti', "{name} 已在 filex 外部修改"],
   outsideMessage: [
     '{name} was changed by another program while it was open in filex. Which version should stay?',
-    '{name}, filex’te açıkken başka bir program tarafından değiştirildi. Hangi sürüm kalsın?',
+    '{name}, filex’te açıkken başka bir program tarafından değiştirildi. Hangi sürüm kalsın?', "{name} 在编辑期间被其他程序修改。要保留哪个版本？",
   ],
   outsideDetail: [
     'Keep the outside version: the changes made in filex are dropped and the new version is loaded.\nWrite mine: your version replaces the outside one when it is saved.\nKeep both: the outside version stays, and yours is saved beside it as a separate copy.\n\nUntil you choose, nothing is written over either version.',
-    'Dışarıdakini koru: filex’te yapılan değişiklikler atılır, yeni sürüm yüklenir.\nBenimkini yaz: kaydedildiğinde senin sürümün dışarıdakinin üstüne yazılır.\nİkisini de tut: dışarıdaki yerinde kalır, seninki yanına ayrı bir kopya olarak kaydedilir.\n\nSen seçene kadar hiçbir sürümün üstüne yazılmaz.',
+    'Dışarıdakini koru: filex’te yapılan değişiklikler atılır, yeni sürüm yüklenir.\nBenimkini yaz: kaydedildiğinde senin sürümün dışarıdakinin üstüne yazılır.\nİkisini de tut: dışarıdaki yerinde kalır, seninki yanına ayrı bir kopya olarak kaydedilir.\n\nSen seçene kadar hiçbir sürümün üstüne yazılmaz.', "保留外部版本：放弃 filex 中的更改并载入新版本。\n写入我的版本：保存时用你的版本替换外部版本。\n保留两者：外部版本不变，你的版本作为独立副本保存。\n\n选择前不会覆盖任一版本。",
   ],
-  outsideTheirs: ['Keep the outside version', 'Dışarıdakini koru'],
-  outsideMine: ['Write mine', 'Benimkini yaz'],
-  outsideBoth: ['Keep both', 'İkisini de tut'],
+  outsideTheirs: ['Keep the outside version', 'Dışarıdakini koru', "保留外部版本"],
+  outsideMine: ['Write mine', 'Benimkini yaz', "写入我的版本"],
+  outsideBoth: ['Keep both', 'İkisini de tut', "保留两者"],
   // #151 — a save that came back in another format (a .doc as DOCX): beside
   // the document, never over it.
   bannerBeside: [
     'Saved as {format} beside the document - every save goes to {file}',
-    '{format} olarak belgenin yanına kaydediliyor - her kayıt {file} dosyasına gider',
+    '{format} olarak belgenin yanına kaydediliyor - her kayıt {file} dosyasına gider', "已在原文档旁保存为 {format}：每次保存写入 {file}",
   ],
-  savedBesideTitle: ['Your edit was saved as {saved}', 'Düzenlemen {saved} olarak yanına kaydedildi'],
+  savedBesideTitle: ['Your edit was saved as {saved}', 'Düzenlemen {saved} olarak yanına kaydedildi', "已另存为 {saved}"],
   savedBesideBody: [
     'The editor saved {name} as {format}, which a .{ext} file cannot hold, so your edit is in {saved}, in the same folder. {name} did not change.',
-    'Düzenleyici {name} dosyasını {format} biçiminde kaydetti; bir .{ext} dosyası bunu tutamadığı için düzenlemen aynı klasörde {saved} adıyla duruyor. {name} değişmedi.',
+    'Düzenleyici {name} dosyasını {format} biçiminde kaydetti; bir .{ext} dosyası bunu tutamadığı için düzenlemen aynı klasörde {saved} adıyla duruyor. {name} değişmedi.', "编辑器将 {name} 保存为 {format}，原 .{ext} 文件无法保存此格式，因此已另存为同一目录下的 {saved}。{name} 保持不变。",
   ],
-  keptBesideTitle: ['filex kept your version beside {name}', 'filex senin sürümünü {name} dosyasının yanına koydu'],
+  keptBesideTitle: ['filex kept your version beside {name}', 'filex senin sürümünü {name} dosyasının yanına koydu', "已在 {name} 旁保留你的版本"],
   keptBesideBody: [
     '{name} changed outside filex, so your edit was not written over it. It is in {kept}.',
-    '{name} filex dışında değiştiği için düzenlemen onun üstüne yazılmadı. {kept} dosyasında duruyor.',
+    '{name} filex dışında değiştiği için düzenlemen onun üstüne yazılmadı. {kept} dosyasında duruyor.', "{name} 已被外部修改，因此没有覆盖它。你的编辑保存在 {kept}。",
   ],
-  savedBackTitle: ['filex saved your changes', 'filex değişikliklerini kaydetti'],
-  savedBackBody: ['{name} on this computer is up to date.', 'Bu bilgisayardaki {name} güncel.'],
-  writeFailedTitle: ['filex could not save {name}', 'filex {name} dosyasını kaydedemedi'],
-  writeFailedKept: ['Your edit is safe here: {kept}', 'Düzenlemen şurada duruyor: {kept}'],
+  savedBackTitle: ['filex saved your changes', 'filex değişikliklerini kaydetti', "filex 已保存更改"],
+  savedBackBody: ['{name} on this computer is up to date.', 'Bu bilgisayardaki {name} güncel.', "本机的 {name} 已更新。"],
+  writeFailedTitle: ['filex could not save {name}', 'filex {name} dosyasını kaydedemedi', "无法保存 {name}"],
+  writeFailedKept: ['Your edit is safe here: {kept}', 'Düzenlemen şurada duruyor: {kept}', "你的编辑已保存在：{kept}"],
   writeFailedLost: [
     'The edit could not be written anywhere on this computer. Open the document in filex and download it before you quit the app.',
-    'Düzenleme bu bilgisayarda hiçbir yere yazılamadı. Uygulamadan çıkmadan önce belgeyi filex’te açıp indir.',
-  ],
-  recoveredTitle: ['filex recovered an unsaved edit', 'filex kaydedilmemiş bir düzenlemeyi kurtardı'],
+    'Düzenleme bu bilgisayarda hiçbir yere yazılamadı. Uygulamadan çıkmadan önce belgeyi filex’te açıp indir.', "无法在本机保存编辑结果，请在退出应用前打开该文档并下载。"],
+  recoveredTitle: ['filex recovered an unsaved edit', 'filex kaydedilmemiş bir düzenlemeyi kurtardı', "filex 已恢复未保存的编辑"],
   recoveredBody: [
     '{name} was still open when filex last closed. The newer version is next to it, as {kept}.',
-    '{name} filex en son kapandığında hâlâ açıktı. Yeni sürümü yanında {kept} olarak duruyor.',
-  ],
-  macDefaultTitle: ['Making filex the default', "filex’i varsayılan yapmak"],
+    '{name} filex en son kapandığında hâlâ açıktı. Yeni sürümü yanında {kept} olarak duruyor.', "上次退出时 {name} 仍在编辑，新版本已保存在旁边的 {kept}。"],
+  macDefaultTitle: ['Making filex the default', "filex’i varsayılan yapmak", "将 filex 设为默认应用"],
   macDefaultBody: [
     'macOS has no way for an app to set itself as the default handler, so this is done in Finder.',
-    "macOS bir uygulamanın kendini varsayılan yapmasına izin vermez, bu yüzden bu iş Finder’dan yapılır.",
-  ],
+    "macOS bir uygulamanın kendini varsayılan yapmasına izin vermez, bu yüzden bu iş Finder’dan yapılır.", "macOS 需要在 Finder 中手动设置默认打开方式。"],
   macDefaultDetail: [
     'Right-click any .docx → Get Info → "Open with" → filex → Change All…',
     'Herhangi bir .docx dosyasına sağ tıkla → Bilgi Al → “Şununla aç” → filex → Tümünü Değiştir…',
-  ],
+    "右键任意 .docx → 显示简介 → 打开方式 → filex → 全部更改…"],
   // Drafts (issue #71) — a draft's document window closing with edits in it.
   draftLeaveMessage: ['Close this draft?', 'Bu taslak kapatılsın mı?'],
   draftLeaveDetail: [
@@ -2803,7 +2836,7 @@ async function openDocuments(paths: string[]): Promise<void> {
   if (!docs.length) return;
 
   if (!state.accounts.length) {
-    openShell('/connect', 'filex - Connect');
+    openShell('/connect', '企业网盘 - 连接');
     await tellUser(
       'info',
       openText('signInTitle'),
@@ -4878,7 +4911,7 @@ function wireIpc(): void {
     if (!activeAccount(state)) {
       mainWindow?.destroy();
       mainWindow = null;
-      openShell('/connect', 'filex - Connect');
+      openShell('/connect', '企业网盘 - 连接');
     } else mainWindow?.reload();
     return publicState();
   });
@@ -4938,7 +4971,7 @@ function wireIpc(): void {
   });
 
   ipcMain.handle('auth:add', () => {
-    openShell('/connect', 'filex - Add an account');
+    openShell('/connect', '企业网盘 - 添加账号');
   });
 
   // Reconnect: the same browser sign-in, for the SAME server — so a user
@@ -5227,7 +5260,7 @@ function wireIpc(): void {
       };
       const menu = Menu.buildFromTemplate([
         {
-          label: data?.title ? `Share “${data.title}”` : 'Share link',
+          label: effectiveLocale() === 'zh-CN' ? (data?.title ? `分享“${data.title}”` : '分享链接') : data?.title ? `Share “${data.title}”` : 'Share link',
           enabled: false,
         },
         { type: 'separator' },
@@ -5241,7 +5274,7 @@ function wireIpc(): void {
         },
         { type: 'separator' },
         {
-          label: 'Send by email…',
+          label: effectiveLocale() === 'zh-CN' ? '通过邮件发送…' : 'Send by email…',
           click: () => {
             const subject = encodeURIComponent(data?.title ?? 'filex');
             void shell.openExternal(`mailto:?subject=${subject}&body=${encodeURIComponent(body)}`);
@@ -5249,7 +5282,7 @@ function wireIpc(): void {
           },
         },
         {
-          label: 'Open in browser',
+          label: effectiveLocale() === 'zh-CN' ? '在浏览器中打开' : 'Open in browser',
           enabled: !!url,
           click: () => { void shell.openExternal(url); finish('browser'); },
         },
@@ -5670,7 +5703,7 @@ function wireIpc(): void {
     // Covered already — by itself or an ancestor pair — is a no-op, not an error.
     if (pairs.some((p) => p.remote === remote || remoteInside(remote, p.remote))) return publicState();
     const root = await ensureSyncRoot(acc);
-    if (!root) return publicState(); // the root prompt was cancelled — so is the keep
+    if (!root) return publicState(); // the root prompt was cancelled - so is the keep
     // Keeping a parent absorbs kept children: their mirrors already sit at
     // exactly the paths the parent pair walks (same root, same mapping), so
     // dropping the child pairs first avoids the engine's overlap refusal and
@@ -5685,7 +5718,7 @@ function wireIpc(): void {
     try {
       await addPair(local, remote, acc.id, isFile === true);
     } finally {
-      await refreshPairs(); // reconcile even on failure — the children are already gone
+      await refreshPairs(); // reconcile even on failure - the children are already gone
     }
     return publicState();
   });
@@ -5693,7 +5726,7 @@ function wireIpc(): void {
   ipcMain.handle('sync:unkeep', async (_e, accountId: string, remotePath: string) => {
     const remote = normRemote(remotePath);
     const pair = accountPairs(String(accountId)).find((p) => p.remote === remote);
-    if (!pair) return publicState(); // already gone — the menu was stale
+    if (!pair) return publicState(); // already gone - the menu was stale
     const name = remote.endsWith('://')
       ? remote.slice(0, -'://'.length)
       : remote.slice(remote.lastIndexOf('/') + 1);
@@ -5881,7 +5914,7 @@ function wireIpc(): void {
               // file this machine had ever uploaded.
               await movePair(p.id, dest);
             } catch (e) {
-              await relocate(dest, p.local); // pointer unmoved — put the folder back
+              await relocate(dest, p.local); // pointer unmoved - put the folder back
               throw e;
             }
             await pruneEmptyDirsUpTo(path.dirname(p.local), oldRoot);

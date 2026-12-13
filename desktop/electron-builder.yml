@@ -1,5 +1,5 @@
 appId: sh.brf.filex.desktop
-productName: filex
+productName: 企业网盘
 copyright: © BRF Tech
 
 directories:
@@ -165,6 +165,8 @@ appImage:
     - --filex-desktop-entry
 
 win:
+  # Use the same brand artwork for the application and NSIS installer.
+  icon: build/icon.png
   target:
     # The installed app: Start menu entry, per-user, updates itself silently.
     - nsis

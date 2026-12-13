@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const UI = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'ui');
@@ -104,85 +105,40 @@ test('…and it sizes its controls from the product\u2019s three heights', () =>
   assert.deepEqual(literal, [], `hand-typed control heights in app.html: ${literal.join(', ')}`);
 });
 
-/**
- * The brand mark — the one thing in these files that is NOT in a <style>
- * block, and therefore invisible to the scan above.
- *
- * Both pages build the logo as an inline SVG string in JavaScript, so the
- * desktop app carries two copies of a mark whose source of truth is
- * `web/src/components/LogoMark.vue`. That is how a rebrand ships halfway:
- * gorunum:v1 moved the logo from an indigo→violet gradient (#6366f1 → #4338ca)
- * to flat product blue, the web app was updated, and these two copies would
- * have stayed violet with nothing failing.
- *
- * The rule is the one LogoMark.vue follows: paint from `--fe-primary`, with the
- * literal only as a floor. `fill` has no inherited value, so a context with no
- * tokens would paint the mark BLACK — which is why the fallback has to be
- * there and why it has to be the right blue.
- */
-const RETIRED_BRAND = ['#6366f1', '#4338ca', '#4f46e5'];
-
-test('both copies of the brand mark paint from the palette', () => {
+// The company brand is fixed artwork; account branding can still override it.
+test('both shell pages use the bundled Web logo before login', () => {
+  const logo = fs.readFileSync(path.join(UI, 'brand.png'));
+  assert.equal(logo.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   for (const page of ['app.html', 'index.html']) {
-    const src = read(page);
-    for (const dead of RETIRED_BRAND) {
-      assert.equal(
-        src.toLowerCase().includes(dead),
-        false,
-        `${page} still carries the retired brand colour ${dead}. The mark is flat ` +
-          `product blue now — fill="var(--fe-primary, #2f6ceb)", the same as ` +
-          `web/src/components/LogoMark.vue.`,
-      );
-    }
-    assert.match(
-      src,
-      /fill="var\(--fe-primary, #2f6ceb\)"/,
-      `${page} does not paint its logo from --fe-primary. A mark with a hardcoded ` +
-        `fill cannot follow the palette, and cannot follow the next rebrand either.`,
-    );
-    // A gradient is what the flat mark replaced; its machinery should be gone
-    // with it rather than left behind pointing at nothing.
-    assert.equal(
-      /linearGradient/.test(src),
-      false,
-      `${page} still builds a gradient for the mark.`,
-    );
+    assert.match(read(page), /app:\/\/shell\/brand\.png/);
+    assert.match(read(page), /<title>企业网盘<\/title>/);
   }
+  assert.match(read('index.html'), /img-src 'self'/);
 });
 
-/**
- * The product mark in the top bar — and the two ways it goes blank silently.
- *
- * gorunum:v3-shell put a brand corner at the far left of the explorer's top
- * bar. A host that mounts `<filex-explorer>` CANNOT fill it with a slot — Vue
- * projects light DOM into a custom element only through a native `<slot>`
- * inside a shadow root, and this element is `shadowRoot: false` on purpose
- * (its whole look is one global stylesheet). Measured from this window before
- * `config.brand` existed: the trailing cluster's slot counted 0 children no
- * matter what was placed in the element. So the only way to fill it is
- * `config.brand`, and if that line is ever dropped the corner is simply empty
- * — no error, no warning, in the app we ship.
- *
- * The second way is subtler and cost a measurement to find: the mark is an
- * `<img src>`, and an SVG loaded as an IMAGE is its own document. It cannot see
- * this page's `--fe-primary`, and a data: URI is fragment-delimited by `#`, so
- * a `var()` fill or a raw-hex URI either paints the wrong blue or nothing.
- */
-test('the top bar gets a mark it can actually draw', () => {
-  const app = read('app.html');
-  assert.match(
-    app,
-    /brand:\s*\{\s*name:\s*'filex',\s*markUrl:\s*brandMarkUrl\(\)\s*\}/,
-    'app.html no longer passes `config.brand` to the explorer. A host cannot fill ' +
-      'the #brand slot in a web component, so without this the window opens with a ' +
-      'blank top-left corner and nothing reports it.',
-  );
-  // base64, because the colour in the SVG is a `#` literal.
-  assert.match(app, /data:image\/svg\+xml;base64,/);
-  // xmlns, because a standalone SVG document without it does not render.
-  assert.match(app, /<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" /);
-  // …and the fill is resolved, not left as a var() the image cannot see.
-  assert.match(app, /getPropertyValue\('--fe-primary'\)/);
+test('explorer branding preserves per-account overrides and the offline fallback', () => {
+  const source = read('app.html');
+  assert.match(source, /brand: explorerBrand\(account.id\)/);
+  const functions = ['brandMarkUrl', 'explorerBrand', 'applyWindowTitle'].map(name => {
+    const match = source.match(new RegExp('      function ' + name + '\\([^]*?\\n      \}'));
+    assert.ok(match, name);
+    return match[0];
+  }).join('\n');
+  const brands = new Map([
+    ['custom', {name: 'Team drive', logoUrl: 'https://example.test/logo.png'}],
+    ['name-only', {name: 'Other team', logoUrl: ''}],
+  ]);
+  const context = vm.createContext({brands, state: {activeId: 'missing'}, document: {title: ''}});
+  vm.runInContext(functions, context);
+  assert.equal(vm.runInContext("explorerBrand('missing').name", context), '企业网盘');
+  assert.equal(vm.runInContext("explorerBrand('missing').markUrl", context), 'app://shell/brand.png');
+  assert.equal(vm.runInContext("explorerBrand('custom').markUrl", context), 'https://example.test/logo.png');
+  assert.equal(vm.runInContext("explorerBrand('name-only').name", context), 'Other team');
+  assert.equal(vm.runInContext("explorerBrand('name-only').markUrl", context), 'app://shell/brand.png');
+  vm.runInContext('applyWindowTitle()', context);
+  assert.equal(context.document.title, '企业网盘');
+  vm.runInContext("state.activeId = 'custom'; applyWindowTitle()", context);
+  assert.equal(context.document.title, 'Team drive');
 });
 
 /**

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>filex</title>
+    <title>企业网盘</title>
     <!--
       The desktop app's own chrome. Deliberately small and deliberately vanilla:
       the only heavy thing in this window is <filex-explorer>, which is the same
@@ -56,7 +56,7 @@
       })();
     </script>
     <style>
-      /* gorunum:v2-desktop — the shell's own chrome, drawn with the PRODUCT's
+      /* gorunum:v2-desktop - the shell's own chrome, drawn with the PRODUCT's
          tokens (packages/core/src/styles/variables.css) and nothing else.
          There is no second palette in this file: `--fe-*` is the whole
          vocabulary, so a theme or a palette picked in the file list repaints
@@ -113,7 +113,7 @@
         background: color-mix(in srgb, var(--fe-text) 42%, transparent);
         background-clip: padding-box;
       }
-      /* Where a vertical and a horizontal bar meet — unstyled, it paints as a
+      /* Where a vertical and a horizontal bar meet - unstyled, it paints as a
          white square in the corner of a dark panel. */
       *::-webkit-scrollbar-corner { background: transparent; }
       body {
@@ -262,7 +262,7 @@
       .rail-sep { width: 28px; height: 1px; background: var(--fe-border); margin: 2px 0; }
       .spacer { flex: 1; }
 
-      /* ── the application's own mark — NOT HERE ANY MORE ───────────
+      /* ── the application's own mark - NOT HERE ANY MORE ───────────
          It used to lead the rail, on the rule that something must always name
          the app and it must not be the selected account's badge. That rule is
          intact; the mark moved to where the product puts it.
@@ -329,7 +329,7 @@
       }
       #boot.on { display: grid; }
       .boot__inner { max-width: 380px; display: grid; justify-items: center; gap: 6px; }
-      /* ⚠ The mark is the app's own logo, drawn at its own size — not a glyph
+      /* ⚠ The mark is the app's own logo, drawn at its own size - not a glyph
          on a coloured plate. The plate was a second blue behind a white
          outline, which is two marks for one application. */
       .boot__mark {
@@ -438,7 +438,7 @@
         border-bottom: 1px solid var(--fe-border-soft);
       }
       .set__head-text { flex: 1 1 auto; min-width: 0; }
-      h1 {
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) h1 {
         margin: 0;
         font-size: 15px;
         font-weight: 600;
@@ -449,7 +449,7 @@
         font-size: var(--fe-text-xs);
         color: var(--fe-text-muted);
       }
-      h2 {
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) h2 {
         margin: 26px 0 var(--fe-gap-sm);
         font-size: var(--fe-text-xs);
         font-weight: 700;
@@ -465,7 +465,7 @@
         background: var(--fe-bg-elev);
       }
       .between { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-      /* Items the engine holds for a decision — a notice inside the folder's
+      /* Items the engine holds for a decision - a notice inside the folder's
          card, not a dialog: nothing is lost while it waits, and the rest of
          the folder keeps syncing. */
       .hold {
@@ -484,7 +484,7 @@
       .muted { color: var(--fe-text-muted); font-size: var(--fe-text-xs); }
       .err { color: var(--fe-danger); }
       .ok { color: var(--fe-ok); }
-      code {
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) code {
         background: var(--fe-bg-hover);
         padding: 1px 5px;
         border-radius: var(--fe-radius-sm);
@@ -492,8 +492,8 @@
         font-size: var(--fe-text-xs);
       }
 
-      /* ── controls, in the dialog's exact metrics ─────────────────── */
-      button {
+      /* Shell controls only. Explorer and teleported dialogs use core's Web styles. */
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -510,17 +510,17 @@
         cursor: pointer;
         white-space: nowrap;
       }
-      button:hover:not(:disabled) { background: var(--fe-bg-hover); }
-      button:disabled { opacity: .55; cursor: not-allowed; }
-      button.primary {
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button:hover:not(:disabled) { background: var(--fe-bg-hover); }
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button:disabled { opacity: .55; cursor: not-allowed; }
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button.primary {
         border-color: var(--fe-primary);
         background: var(--fe-primary);
         color: var(--fe-text-on-primary);
       }
-      button.primary:hover:not(:disabled) { background: var(--fe-primary-hover); }
-      button.danger { border-color: var(--fe-border-strong); color: var(--fe-danger); }
-      button.danger:hover:not(:disabled) { background: var(--fe-bg-hover); }
-      button.link {
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button.primary:hover:not(:disabled) { background: var(--fe-primary-hover); }
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button.danger { border-color: var(--fe-border-strong); color: var(--fe-danger); }
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button.danger:hover:not(:disabled) { background: var(--fe-bg-hover); }
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button.link {
         height: auto;
         border: 0;
         background: none;
@@ -528,7 +528,7 @@
         padding: 4px 2px;
         text-decoration: underline;
       }
-      button.link:hover:not(:disabled) { background: none; color: var(--fe-primary-hover); }
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) button.link:hover:not(:disabled) { background: none; color: var(--fe-primary-hover); }
       .icon-btn {
         flex: 0 0 auto;
         width: var(--fe-h-sm);
@@ -540,7 +540,7 @@
         color: var(--fe-text-muted);
       }
       .icon-btn:hover:not(:disabled) { background: var(--fe-bg-hover); color: var(--fe-text); }
-      input[type="text"] {
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) input[type="text"] {
         height: var(--fe-h-md);
         padding: 0 10px;
         border-radius: var(--fe-radius);
@@ -551,7 +551,7 @@
         font-size: var(--fe-text-sm);
         min-width: 260px;
       }
-      input[type="text"]:focus { outline: none; border-color: var(--fe-primary); }
+      :where(#titlebar, #rail, #boot, #settings, #picker, #trash) input[type="text"]:focus { outline: none; border-color: var(--fe-primary); }
       .empty {
         color: var(--fe-text-muted);
         font-size: var(--fe-text-sm);
@@ -561,7 +561,7 @@
         margin-bottom: var(--fe-gap-sm);
       }
 
-      /* A choice between three named answers — the dialog's segmented strip,
+      /* A choice between three named answers - the dialog's segmented strip,
          not three loose buttons where the selected one happens to be blue. */
       .segmented {
         display: inline-flex;
@@ -598,7 +598,7 @@
         color: var(--fe-primary);
       }
 
-      /* A yes/no is a switch. It used to be a button reading "On" — which is a
+      /* A yes/no is a switch. It used to be a button reading "On" - which is a
          control that states the current value where every other one states the
          verb, so nobody could tell whether "On" was the state or the action. */
       .switch {
@@ -748,7 +748,7 @@
             brandedWith = primary;
             explorer.config = {
               ...explorer.config,
-              brand: { ...(explorer.config?.brand ?? {}), markUrl: brandMarkUrl() },
+              brand: explorerBrand(state.activeId),
             };
           }
           const bg = getComputedStyle(document.documentElement).getPropertyValue('--fe-bg').trim();
@@ -757,7 +757,7 @@
           void window.filexApp.setSettings({ themeBg: bg });
         });
       }
-      /** What the stored preference resolves to with no explorer on screen —
+      /** What the stored preference resolves to with no explorer on screen -
        *  the boot surfaces draw before one is mounted, and the sign-in window
        *  never has one. Same precedence as core's, for the two values that can
        *  be answered without it. */
@@ -865,13 +865,13 @@
       // the tray menu and this window can never disagree. Until the first
       // state arrives — the boot screens draw before any IPC — the browser
       // locale is the best guess.
-      let LANG = (navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en';
+      let LANG = /^zh(?:-|$)/i.test(navigator.language) ? 'zh-CN' : (navigator.language || 'en').toLowerCase().startsWith('tr') ? 'tr' : 'en';
       function explorerLocale() {
         // Packs translate the file surfaces; native chrome keeps its fallback.
         return state.accountLocale || LANG;
       }
       function applyLang(next) {
-        const lang = next === 'tr' || next === 'en' ? next : LANG;
+        const lang = next === 'zh-CN' || next === 'tr' || next === 'en' ? next : LANG;
         const changed = lang !== LANG;
         LANG = lang;
         document.documentElement.lang = lang;
@@ -898,118 +898,118 @@
         return changed;
       }
       const STRINGS = {
-        'boot.no_account':      ['No account is signed in', 'Giriş yapılmış hesap yok'],
-        'boot.no_account_sub':  ['Add a server to start browsing your files.', 'Dosyalarını görmek için bir sunucu ekle.'],
-        'boot.add':             ['Add an account', 'Hesap ekle'],
-        'boot.connecting':      ['Connecting to {host}', '{host} sunucusuna bağlanılıyor'],
-        'boot.unreachable':     ["Can't reach {host}", '{host} sunucusuna ulaşılamıyor'],
+        'boot.no_account':      ['No account is signed in', 'Giriş yapılmış hesap yok', "尚未登录账号"],
+        'boot.no_account_sub':  ['Add a server to start browsing your files.', 'Dosyalarını görmek için bir sunucu ekle.', "添加服务器以浏览文件。"],
+        'boot.add':             ['Add an account', 'Hesap ekle', "添加账号"],
+        'boot.connecting':      ['Connecting to {host}', '{host} sunucusuna bağlanılıyor', "正在连接 {host}"],
+        'boot.unreachable':     ["Can't reach {host}", '{host} sunucusuna ulaşılamıyor', "无法连接 {host}"],
         'boot.unreachable_sub': ['The server did not answer. It may be offline, or this computer may be off the network.',
-                                 'Sunucu yanıt vermedi. Kapalı olabilir ya da bu bilgisayar ağ dışında olabilir.'],
-        'boot.retry':           ['Try again', 'Yeniden dene'],
-        'boot.signed_out':      ['Signed out of {host}', '{host} oturumu kapandı'],
+                                 'Sunucu yanıt vermedi. Kapalı olabilir ya da bu bilgisayar ağ dışında olabilir.', "服务器未响应，可能已离线或本机网络不可用。"],
+        'boot.retry':           ['Try again', 'Yeniden dene', "重试"],
+        'boot.signed_out':      ['Signed out of {host}', '{host} oturumu kapandı', "已退出 {host}"],
         'boot.signed_out_sub':  ["The server no longer accepts this computer's sign-in - it was revoked or it expired. Sync for this account is stopped. “Reconnect” signs in again in your browser and keeps this account's synced folders.",
-                                 'Sunucu bu bilgisayarın oturumunu artık kabul etmiyor - iptal edilmiş ya da süresi dolmuş. Bu hesabın eşitlemesi durdu. «Yeniden bağlan» tarayıcında tekrar giriş yapar ve bu hesabın eşitlenen klasörlerini korur.'],
-        'boot.reconnect':       ['Reconnect', 'Yeniden bağlan'],
+                                 'Sunucu bu bilgisayarın oturumunu artık kabul etmiyor - iptal edilmiş ya da süresi dolmuş. Bu hesabın eşitlemesi durdu. «Yeniden bağlan» tarayıcında tekrar giriş yapar ve bu hesabın eşitlenen klasörlerini korur.', "服务器不再接受此电脑的登录，授权可能已撤销或过期。此账号的同步已停止。点击“重新连接”可在浏览器中登录，并保留同步文件夹。"],
+        'boot.reconnect':       ['Reconnect', 'Yeniden bağlan', "重新连接"],
 
-        'rail.add':             ['Add another account', 'Başka bir hesap ekle'],
-        'rail.settings':        ['App settings', 'Uygulama ayarları'],
+        'rail.add':             ['Add another account', 'Başka bir hesap ekle', "添加其他账号"],
+        'rail.settings':        ['App settings', 'Uygulama ayarları', "应用设置"],
 
-        'win.minimize':         ['Minimize', 'Küçült'],
-        'win.maximize':         ['Maximize', 'Büyüt'],
-        'win.close':            ['Close', 'Kapat'],
+        'win.minimize':         ['Minimize', 'Küçült', "最小化"],
+        'win.maximize':         ['Maximize', 'Büyüt', "最大化"],
+        'win.close':            ['Close', 'Kapat', "关闭"],
 
-        'set.title':            ['App settings', 'Uygulama ayarları'],
+        'set.title':            ['App settings', 'Uygulama ayarları', "应用设置"],
         'set.sub':              ['What this computer does: the accounts signed in on it, the folders it syncs, how it starts and updates. Your language, one click or two and notifications are in User settings, under your picture.',
                                  'Bu bilgisayarın yaptıkları: burada oturum açmış hesaplar, eşitlediği klasörler, nasıl başlayıp güncellendiği. Diliniz, tek ya da çift tık ve bildirimler resminizin altındaki Kullanıcı ayarları\'nda.'],
-        'set.connections':      ['Connections', 'Bağlantılar'],
+        'set.connections':      ['Connections', 'Bağlantılar', "连接"],
         'set.connections_sub':  ['See how to reach this server from this computer - mount it, or connect with an S3 client, over SFTP or with this app. Storages themselves are created and edited in the admin panel.',
-                                 'Bu sunucuya bu bilgisayardan nasıl erişileceğini görün - bağlayın ya da bir S3 istemcisi, SFTP veya bu uygulamayla erişin. Depoların kendisi yönetim panelinde oluşturulur ve düzenlenir.'],
-        'set.connections_open': ['Open Connections', 'Bağlantıları aç'],
+                                 'Bu sunucuya bu bilgisayardan nasıl erişileceğini görün - bağlayın ya da bir S3 istemcisi, SFTP veya bu uygulamayla erişin. Depoların kendisi yönetim panelinde oluşturulur ve düzenlenir.', "连接存储桶、共享目录或其他服务器，并查看本机挂载方法。"],
+        'set.connections_open': ['Open Connections', 'Bağlantıları aç', "打开连接"],
         // "Mount as a drive" (WebDAV) — the one-click counterpart of the guide.
-        'drive.title':          ['Mount as a drive', 'Sürücü olarak bağla'],
+        'drive.title':          ['Mount as a drive', 'Sürücü olarak bağla', "挂载为磁盘"],
         'drive.sub':            ['Attach this server as a drive on this computer over WebDAV, so your files appear in your file manager. Files open on demand; nothing is downloaded up front.',
-                                 'Bu sunucuyu WebDAV üzerinden bu bilgisayarda bir sürücü olarak bağla; dosyaların, dosya yöneticinde görünsün. Dosyalar istendikçe açılır, önceden hiçbir şey indirilmez.'],
-        'drive.mount':          ['Mount as a drive', 'Sürücü olarak bağla'],
-        'drive.unmount':        ['Detach', 'Ayır'],
-        'drive.mounting':       ['Mounting…', 'Bağlanıyor…'],
-        'drive.unmounting':     ['Detaching…', 'Ayrılıyor…'],
-        'drive.mounted_at':     ['Mounted at {where}', '{where} konumuna bağlandı'],
-        'drive.open':           ['Open', 'Aç'],
+                                 'Bu sunucuyu WebDAV üzerinden bu bilgisayarda bir sürücü olarak bağla; dosyaların, dosya yöneticinde görünsün. Dosyalar istendikçe açılır, önceden hiçbir şey indirilmez.', "通过 WebDAV 将服务器挂载为本机磁盘，在文件管理器中按需打开文件，不预先下载。"],
+        'drive.mount':          ['Mount as a drive', 'Sürücü olarak bağla', "挂载为磁盘"],
+        'drive.unmount':        ['Detach', 'Ayır', "断开挂载"],
+        'drive.mounting':       ['Mounting…', 'Bağlanıyor…', "正在挂载…"],
+        'drive.unmounting':     ['Detaching…', 'Ayrılıyor…', "正在断开…"],
+        'drive.mounted_at':     ['Mounted at {where}', '{where} konumuna bağlandı', "已挂载到 {where}"],
+        'drive.open':           ['Open', 'Aç', "打开"],
         // ⚠ The honest limits, said BEFORE the click, not discovered after.
         'drive.note_win':       ['Uses Windows’ built-in WebDAV client. It must be reached over HTTPS, its WebClient service must be running (this starts it for you), and it is weak with very large files - for those, sync the folder instead.',
-                                 'Windows’un yerleşik WebDAV istemcisini kullanır. HTTPS üzerinden erişilmeli, WebClient hizmeti çalışıyor olmalı (bunu senin için başlatır) ve çok büyük dosyalarda zayıftır - onlar için klasörü eşitle.'],
+                                 'Windows’un yerleşik WebDAV istemcisini kullanır. HTTPS üzerinden erişilmeli, WebClient hizmeti çalışıyor olmalı (bunu senin için başlatır) ve çok büyük dosyalarda zayıftır - onlar için klasörü eşitle.', "使用 Windows 内置的 WebDAV 客户端。服务器必须使用 HTTPS，且 WebClient 服务必须运行（应用会尝试启动）。处理超大文件时建议改用文件夹同步。"],
         'drive.note_mac':       ['Uses macOS’ built-in WebDAV client (Finder). Best over HTTPS.',
-                                 'macOS’un yerleşik WebDAV istemcisini (Finder) kullanır. En iyisi HTTPS üzerindedir.'],
+                                 'macOS’un yerleşik WebDAV istemcisini (Finder) kullanır. En iyisi HTTPS üzerindedir.', "使用 macOS 内置的 WebDAV 客户端（Finder），建议通过 HTTPS 连接。"],
         'drive.note_linux':     ['Uses your desktop’s WebDAV client (GVfs / gio). Best over HTTPS.',
-                                 'Masaüstünün WebDAV istemcisini (GVfs / gio) kullanır. En iyisi HTTPS üzerindedir.'],
+                                 'Masaüstünün WebDAV istemcisini (GVfs / gio) kullanır. En iyisi HTTPS üzerindedir.', "使用桌面环境的 WebDAV 客户端（GVfs / gio），建议通过 HTTPS 连接。"],
         'drive.warn_http':      ['This server is on http:// - Windows refuses to send credentials to a WebDAV drive without HTTPS, and the others are insecure. Use https://.',
-                                 'Bu sunucu http:// üzerinde - Windows, HTTPS olmadan bir WebDAV sürücüsüne kimlik bilgisi göndermeyi reddeder, diğerlerinde de güvensizdir. https:// kullan.'],
+                                 'Bu sunucu http:// üzerinde - Windows, HTTPS olmadan bir WebDAV sürücüsüne kimlik bilgisi göndermeyi reddeder, diğerlerinde de güvensizdir. https:// kullan.', "当前服务器使用 http://。Windows 不会通过未使用 HTTPS 的 WebDAV 连接发送登录凭据，其他系统使用此连接也不安全。请使用 https://。"],
         // Failures, one message per machine-readable problem from src/drive.ts.
         'drive.err.no-free-letter':   ['No free drive letter is available. Detach an existing network drive and try again.',
-                                       'Boş sürücü harfi yok. Var olan bir ağ sürücüsünü ayırıp yeniden dene.'],
+                                       'Boş sürücü harfi yok. Var olan bir ağ sürücüsünü ayırıp yeniden dene.', "没有可用的盘符。请断开一个现有网络驱动器后重试。"],
         'drive.err.webclient-missing':['Windows’ WebClient (WebDAV Redirector) is not installed on this system.',
-                                       'Windows’un WebClient (WebDAV Redirector) bileşeni bu sistemde kurulu değil.'],
+                                       'Windows’un WebClient (WebDAV Redirector) bileşeni bu sistemde kurulu değil.', "此系统未安装 Windows WebClient（WebDAV 重定向器）。"],
         'drive.err.webclient-disabled':['Windows’ WebClient service is disabled. Enable it (Services → WebClient, or an administrator running: sc config webclient start= demand) and try again.',
-                                       'Windows’un WebClient hizmeti devre dışı. Etkinleştir (Hizmetler → WebClient ya da yönetici olarak: sc config webclient start= demand) ve yeniden dene.'],
+                                       'Windows’un WebClient hizmeti devre dışı. Etkinleştir (Hizmetler → WebClient ya da yönetici olarak: sc config webclient start= demand) ve yeniden dene.', "Windows WebClient 服务已禁用。请在“服务 → WebClient”中启用，或以管理员身份运行 sc config webclient start= demand，然后重试。"],
         'drive.err.webclient-stopped':['Windows’ WebClient service could not be started. Start it (Services → WebClient) and try again.',
-                                       'Windows’un WebClient hizmeti başlatılamadı. Başlat (Hizmetler → WebClient) ve yeniden dene.'],
+                                       'Windows’un WebClient hizmeti başlatılamadı. Başlat (Hizmetler → WebClient) ve yeniden dene.', "无法启动 Windows WebClient 服务。请在“服务 → WebClient”中启动后重试。"],
         'drive.err.auth':             ['The server refused the sign-in. Reconnect this account and try again.',
-                                       'Sunucu girişi reddetti. Bu hesapla yeniden bağlanıp dene.'],
+                                       'Sunucu girişi reddetti. Bu hesapla yeniden bağlanıp dene.', "服务器拒绝登录。请重新连接此账号后重试。"],
         'drive.err.tls':              ['The server’s HTTPS certificate is not trusted on this computer, so the drive cannot be mounted.',
-                                       'Sunucunun HTTPS sertifikası bu bilgisayarda güvenilir değil, bu yüzden sürücü bağlanamıyor.'],
+                                       'Sunucunun HTTPS sertifikası bu bilgisayarda güvenilir değil, bu yüzden sürücü bağlanamıyor.', "此电脑不信任服务器的 HTTPS 证书，无法挂载磁盘。"],
         'drive.err.plain-http':       ['This server is on http://; a WebDAV drive needs HTTPS.',
-                                       'Bu sunucu http:// üzerinde; WebDAV sürücüsü HTTPS ister.'],
+                                       'Bu sunucu http:// üzerinde; WebDAV sürücüsü HTTPS ister.', "当前服务器使用 http://，挂载 WebDAV 磁盘需要 HTTPS。"],
         'drive.err.in-use':           ['That drive letter is already in use. It will pick another next time.',
-                                       'O sürücü harfi zaten kullanımda. Bir dahakine başka bir harf seçilecek.'],
+                                       'O sürücü harfi zaten kullanımda. Bir dahakine başka bir harf seçilecek.', "此盘符已被占用，下次将选择其他盘符。"],
         'drive.err.no-tool':          ['This desktop has no WebDAV client (gio) installed.',
-                                       'Bu masaüstünde WebDAV istemcisi (gio) kurulu değil.'],
+                                       'Bu masaüstünde WebDAV istemcisi (gio) kurulu değil.', "此桌面环境未安装 WebDAV 客户端（gio）。"],
         'drive.err.mount-folder':     ['The folder to mount the drive on, {dir}, could not be made. Check that you can create folders there and try again.',
-                                       'Sürücünün bağlanacağı {dir} klasörü oluşturulamadı. Orada klasör oluşturabildiğini denetleyip yeniden dene.'],
+                                       'Sürücünün bağlanacağı {dir} klasörü oluşturulamadı. Orada klasör oluşturabildiğini denetleyip yeniden dene.', "无法创建磁盘挂载目录 {dir}。请确认可以在该位置创建文件夹后重试。"],
         'drive.err.failed':           ['The drive could not be mounted. {detail}',
-                                       'Sürücü bağlanamadı. {detail}'],
-        'set.close':            ['Close app settings', 'Uygulama ayarlarını kapat'],
+                                       'Sürücü bağlanamadı. {detail}', "无法挂载磁盘。{detail}"],
+        'set.close':            ['Close app settings', 'Uygulama ayarlarını kapat', "关闭应用设置"],
         // ⚠ Names the rail's + rather than drawing a second one. See the note
         // over settingsHtml().
         'set.add_hint':         ['Use + on the left to sign in to another server.',
-                                 'Başka bir sunucuya giriş yapmak için soldaki + düğmesini kullan.'],
-        'set.accounts':         ['Accounts', 'Hesaplar'],
-        'set.admin':            ['Admin panel ↗', 'Yönetim paneli ↗'],
-        'set.signout':          ['Sign out', 'Çıkış yap'],
-        'set.reconnect':        ['Reconnect', 'Yeniden bağlan'],
+                                 'Başka bir sunucuya giriş yapmak için soldaki + düğmesini kullan.', "点击左侧 + 登录其他服务器。"],
+        'set.accounts':         ['Accounts', 'Hesaplar', "账号"],
+        'set.admin':            ['Admin panel ↗', 'Yönetim paneli ↗', "管理后台 ↗"],
+        'set.signout':          ['Sign out', 'Çıkış yap', "退出登录"],
+        'set.reconnect':        ['Reconnect', 'Yeniden bağlan', "重新连接"],
         'set.signed_out':       ["Signed out by the server - this account's sync is stopped until you reconnect.",
-                                 'Sunucu oturumu kapattı - yeniden bağlanana kadar bu hesabın eşitlemesi durdu.'],
-        'set.no_accounts':      ['No accounts.', 'Hesap yok.'],
-        'set.folders':          ['Synced folders', 'Eşitlenen klasörler'],
-        'set.pause':            ['Pause sync', 'Eşitlemeyi duraklat'],
+                                 'Sunucu oturumu kapattı - yeniden bağlanana kadar bu hesabın eşitlemesi durdu.', "服务器已退出此账号的登录，重新连接前将暂停该账号的同步。"],
+        'set.no_accounts':      ['No accounts.', 'Hesap yok.', "暂无账号。"],
+        'set.folders':          ['Synced folders', 'Eşitlenen klasörler', "同步文件夹"],
+        'set.pause':            ['Pause sync', 'Eşitlemeyi duraklat', "暂停同步"],
         'set.pause_sub':        ['Nothing is uploaded or downloaded until you resume - and it stays paused after a restart. The tray menu has the same switch.',
-                                 'Sen sürdürene kadar hiçbir şey yüklenmez ya da indirilmez - yeniden başlatınca da duraklatılmış kalır. Aynı düğme tepsi menüsünde de var.'],
-        'set.limit_down':       ['Download limit', 'İndirme sınırı'],
+                                 'Sen sürdürene kadar hiçbir şey yüklenmez ya da indirilmez - yeniden başlatınca da duraklatılmış kalır. Aynı düğme tepsi menüsünde de var.', "恢复同步前不会上传或下载文件，重启后仍保持暂停。菜单栏菜单中也有相同开关。"],
+        'set.limit_down':       ['Download limit', 'İndirme sınırı', "下载限速"],
         'set.limit_down_sub':   ['How fast folder sync may download, for each signed-in account. Opening or dragging a file in this window is not limited.',
-                                 'Klasör eşitlemenin indirme hızı, oturum açılmış her hesap için ayrı. Bu pencerede dosya açmak ya da sürüklemek sınırlanmaz.'],
-        'set.limit_up':         ['Upload limit', 'Yükleme sınırı'],
+                                 'Klasör eşitlemenin indirme hızı, oturum açılmış her hesap için ayrı. Bu pencerede dosya açmak ya da sürüklemek sınırlanmaz.', "限制每个已登录账号的文件夹同步下载速度。在此窗口打开或拖出文件不受此限制。"],
+        'set.limit_up':         ['Upload limit', 'Yükleme sınırı', "上传限速"],
         'set.limit_up_sub':     ['How fast folder sync may upload - so a big first sync does not fill the line everyone else on the server uses.',
-                                 'Klasör eşitlemenin yükleme hızı - büyük bir ilk eşitleme sunucudaki herkesin kullandığı hattı doldurmasın.'],
-        'set.limit_none':       ['Unlimited', 'Sınırsız'],
-        'set.limit_mb':         ['{n} MB/s', '{n} MB/sn'],
-        'set.limit_custom':     ['Currently {n} KB/s', 'Şu an {n} KB/sn'],
-        'set.window':           ['When to sync', 'Ne zaman eşitlensin'],
+                                 'Klasör eşitlemenin yükleme hızı - büyük bir ilk eşitleme sunucudaki herkesin kullandığı hattı doldurmasın.', "限制文件夹同步的上传速度，避免首次大量同步占满其他用户共用的网络带宽。"],
+        'set.limit_none':       ['Unlimited', 'Sınırsız', "不限速"],
+        'set.limit_mb':         ['{n} MB/s', '{n} MB/sn', "{n} MB/s"],
+        'set.limit_custom':     ['Currently {n} KB/s', 'Şu an {n} KB/sn', "当前为 {n} KB/s"],
+        'set.window':           ['When to sync', 'Ne zaman eşitlensin', "同步时段"],
         'set.window_sub':       ['Evenings & nights is 19:00-08:00, nights 22:00-07:00, local time. Outside those hours no new sync round starts; one still running when they end stops and carries on next time.',
-                                 'Akşam ve gece 19:00-08:00, gece 22:00-07:00 arasıdır (yerel saat). Bu saatlerin dışında yeni eşitleme turu başlamaz; saat dolduğunda süren tur durur ve bir sonrakinde devam eder.'],
-        'set.window_any':       ['Any time', 'Her zaman'],
-        'set.window_19:00-08:00': ['Evenings & nights', 'Akşam ve gece'],
-        'set.window_22:00-07:00': ['Nights', 'Gece'],
+                                 'Akşam ve gece 19:00-08:00, gece 22:00-07:00 arasıdır (yerel saat). Bu saatlerin dışında yeni eşitleme turu başlamaz; saat dolduğunda süren tur durur ve bir sonrakinde devam eder.', "按本地时间，傍晚及夜间为 19:00-08:00，仅夜间为 22:00-07:00。时段外不开始新的同步；时段结束时暂停正在进行的同步，下一时段继续。"],
+        'set.window_any':       ['Any time', 'Her zaman', "随时"],
+        'set.window_19:00-08:00': ['Evenings & nights', 'Akşam ve gece', "傍晚及夜间"],
+        'set.window_22:00-07:00': ['Nights', 'Gece', "仅夜间"],
         'set.no_engine':        ['The sync engine is missing from this build, so nothing will transfer.',
-                                 'Bu sürümde eşitleme motoru yok, hiçbir dosya aktarılmayacak.'],
-        'set.no_folders':       ['No folders are syncing yet.', 'Henüz eşitlenen klasör yok.'],
-        'set.open_folder':      ['Open folder', 'Klasörü aç'],
-        'set.stop_sync':        ['Stop syncing', 'Eşitlemeyi durdur'],
-        'set.add_sync':         ['Sync a folder…', 'Klasör eşitle…'],
-        'set.sync_root':        ['filex folder on this computer', 'Bu bilgisayardaki filex klasörü'],
+                                 'Bu sürümde eşitleme motoru yok, hiçbir dosya aktarılmayacak.', "此版本缺少同步引擎，无法传输文件。"],
+        'set.no_folders':       ['No folders are syncing yet.', 'Henüz eşitlenen klasör yok.', "暂无同步文件夹。"],
+        'set.open_folder':      ['Open folder', 'Klasörü aç', "打开文件夹"],
+        'set.stop_sync':        ['Stop syncing', 'Eşitlemeyi durdur', "停止同步"],
+        'set.add_sync':         ['Sync a folder…', 'Klasör eşitle…', "同步文件夹…"],
+        'set.sync_root':        ['企业网盘 folder on this computer', 'Bu bilgisayardaki 企业网盘 klasörü', "本机 企业网盘 文件夹"],
         'set.sync_root_sub':    ['Kept folders mirror under it as storage/path.',
-                                 '"Bilgisayarda tut" dediklerin bunun altına depo/yol düzeninde iner.'],
+                                 '"Bilgisayarda tut" dediklerin bunun altına depo/yol düzeninde iner.', "保留的文件夹按“存储/路径”结构镜像到此处。"],
         'set.sync_root_none':   ['Not chosen yet - you will be asked at the first "Keep on this computer".',
-                                 'Henüz seçilmedi - ilk "Bilgisayarda tut" dediğinde sorulur.'],
-        'set.sync_root_change': ['Change…', 'Değiştir…'],
+                                 'Henüz seçilmedi - ilk "Bilgisayarda tut" dediğinde sorulur.', "尚未选择，首次使用“保留在此电脑”时将提示选择。"],
+        'set.sync_root_change': ['Change…', 'Değiştir…', "更改…"],
         // ⚠ task #259: no "Removed by sync" any more. The engine keeps no
         // local copy of what it deletes - that copy, moved into a hidden folder
         // of the profile, is what an antivirus took for ransomware - and the
@@ -1017,34 +1017,34 @@
         // is restored from.
         'set.sync_note':        ['The first sync of a folder merges both sides and deletes nothing. After that deletes carry across in both directions; a deleted file is restored from the Trash in the file list.',
                                  'Bir klasörün ilk eşitlemesi iki tarafı birleştirir, hiçbir şeyi silmez. Sonrasında silmeler iki yönde de karşı tarafa geçer; silinen bir dosya, dosya listesindeki Çöp kutusundan geri yüklenir.'],
-        'set.this_app':         ['This app', 'Bu uygulama'],
-        'set.background':       ['Keep running in the background', 'Arka planda çalışmaya devam et'],
+        'set.this_app':         ['This app', 'Bu uygulama', "应用"],
+        'set.background':       ['Keep running in the background', 'Arka planda çalışmaya devam et', "在后台继续运行"],
         'set.background_sub':   ['Closing the window leaves filex in the tray so folders keep syncing.',
                                  'Pencereyi kapatınca filex sistem tepsisinde kalır, klasörler eşitlenmeye devam eder.'],
-        'set.autostart':        ['Start when I sign in', 'Oturum açtığımda başlat'],
-        'set.autostart_refused':['Requested, but the system did not accept it.', 'İstendi ama sistem kabul etmedi.'],
-        'set.autostart_sub':    ['Launches minimised to the tray.', 'Sistem tepsisine küçültülmüş olarak açılır.'],
+        'set.autostart':        ['Start when I sign in', 'Oturum açtığımda başlat', "登录系统时启动"],
+        'set.autostart_refused':['Requested, but the system did not accept it.', 'İstendi ama sistem kabul etmedi.', "已申请，但系统未允许。"],
+        'set.autostart_sub':    ['Launches minimised to the tray.', 'Sistem tepsisine küçültülmüş olarak açılır.', "启动后最小化到菜单栏。"],
         'set.autostart_dev':    ['Only the installed app can start at sign-in.',
-                                 'Oturum açılışında yalnızca kurulu uygulama başlatılabilir.'],
+                                 'Oturum açılışında yalnızca kurulu uygulama başlatılabilir.', "仅安装版支持登录系统时启动。"],
         'set.autostart_os':     ['Switched on and off in Windows Settings → Apps → Startup. When it is on, filex opens in the tray.',
-                                 'Windows Ayarlar → Uygulamalar → Başlangıç bölümünden açılıp kapatılır. Açıkken filex tepside başlar.'],
-        'set.autostart_open':   ['Open startup settings', 'Başlangıç ayarlarını aç'],
-        'set.other_copy':       ['filex is installed twice', 'filex iki kez kurulu'],
+                                 'Windows Ayarlar → Uygulamalar → Başlangıç bölümünden açılıp kapatılır. Açıkken filex tepside başlar.', "在 Windows 设置 → 应用 → 启动中切换。启用后 filex 启动到托盘。"],
+        'set.autostart_open':   ['Open startup settings', 'Başlangıç ayarlarını aç', "打开启动设置"],
+        'set.other_copy':       ['filex is installed twice', 'filex iki kez kurulu', "filex 安装了两次"],
         // ⚠ Both copies are published by "BRF Tech" (NSIS: package.json author;
         // Store: Partner Center's publisherDisplayName, 2026-09-26), so the
         // publisher no longer tells them apart. The version in the NSIS entry's
         // name does: "filex 0.46.1"; the Store copy carries no version there.
         'set.other_copy_sub':   ['The copy downloaded from filex.sh is still on this computer. Both use the same accounts and folders, so you get two tray icons and every notification twice. In the installed apps list, remove the entry with a version number in its name, "filex 0.…"; keep this Microsoft Store copy.',
-                                 'filex.sh\'tan indirilen kopya hâlâ bu bilgisayarda. İkisi aynı hesapları ve klasörleri kullandığı için iki tepsi simgesi görür, her bildirimi iki kez alırsınız. Yüklü uygulamalar listesinde adında sürüm numarası olan "filex 0.…" kaydını kaldırın; bu Microsoft Store kopyasını tutun.'],
-        'set.other_copy_open':  ['Open installed apps', 'Yüklü uygulamaları aç'],
+                                 'filex.sh\'tan indirilen kopya hâlâ bu bilgisayarda. İkisi aynı hesapları ve klasörleri kullandığı için iki tepsi simgesi görür, her bildirimi iki kez alırsınız. Yüklü uygulamalar listesinde adında sürüm numarası olan "filex 0.…" kaydını kaldırın; bu Microsoft Store kopyasını tutun.', "此电脑仍有从 filex.sh 下载的版本。两个版本使用相同账号和文件夹，会显示两个托盘图标和重复通知。请在应用列表卸载名称包含版本号的“filex 0.…”，保留此 Microsoft Store 版本。"],
+        'set.other_copy_open':  ['Open installed apps', 'Yüklü uygulamaları aç', "打开已安装应用"],
         // Linux has no one "installed apps" page to open, so the text carries
         // the commands. The snap is the one published as filex-app.
         'set.other_copy_snap_sub': ['The Snap Store copy of filex is installed on this computer as well. It keeps its own accounts and its own sync history, so a folder paired in both is synced by two apps that do not know about each other - duplicate uploads, conflict copies, a delete reaching the side that did not ask for it. Keep one: remove the snap with "sudo snap remove filex-app", or remove this copy with your package manager.',
-                                    'filex\'in Snap Store kopyası da bu bilgisayarda kurulu. Kendi hesaplarını ve kendi senkron geçmişini tuttuğu için ikisinde de eşlenen bir klasörü birbirinden habersiz iki uygulama senkronlar: aynı dosya iki kez yüklenir, çakışma kopyaları oluşur, bir silme istemeyen tarafa ulaşabilir. Birini tutun: snap\'i "sudo snap remove filex-app" komutuyla ya da bu kopyayı paket yöneticinizle kaldırın.'],
-        'ow.title':             ['Open documents with filex', 'Belgeleri filex ile aç'],
+                                    'filex\'in Snap Store kopyası da bu bilgisayarda kurulu. Kendi hesaplarını ve kendi senkron geçmişini tuttuğu için ikisinde de eşlenen bir klasörü birbirinden habersiz iki uygulama senkronlar: aynı dosya iki kez yüklenir, çakışma kopyaları oluşur, bir silme istemeyen tarafa ulaşabilir. Birini tutun: snap\'i "sudo snap remove filex-app" komutuyla ya da bu kopyayı paket yöneticinizle kaldırın.', "此电脑还安装了 Snap Store 版本。它使用独立账号和同步历史，同一文件夹会被两个应用分别同步，可能产生重复上传、冲突副本或意外删除。请保留一个版本。"],
+        'ow.title':             ['Open documents with filex', 'Belgeleri filex ile aç', "使用 企业网盘 打开文档"],
         'ow.idea':              ['Double-click a file on this computer and it opens here, in an app one of your filex servers runs: a Word, Excel, PowerPoint or CSV file in its office editor, and every other kind an app on your servers opens - a PSD in an image editor, say. No Office needed on this computer.',
                                  'Bu bilgisayardaki bir dosyaya çift tıkla; filex sunucularından birinin çalıştırdığı bir uygulamada burada açılsın: Word, Excel, PowerPoint ya da CSV dosyası ofis düzenleyicisinde, sunucularındaki uygulamaların açtığı diğer her tür de, örneğin bir PSD bir görsel düzenleyicide. Bu bilgisayarda Office gerekmez.'],
-        'ow.types':             ['Office documents: {types}', 'Ofis belgeleri: {types}'],
+        'ow.types':             ['Office documents: {types}', 'Ofis belgeleri: {types}', "办公文档：{types}"],
         // The kinds the apps on the person's servers open (src/app-kinds.ts).
         'ow.apps_count':        ['Kinds filex opens: {n}, from the apps on your servers', 'filex ile açılabilen türler: {n}, sunuculardaki uygulamalardan'],
         'ow.apps_sub_dynamic':  ['When an app on one of your servers opens a kind of file, filex is listed under "Open with" for it on this computer, and leaves that list again once no server opens it.',
@@ -1067,109 +1067,109 @@
                                  'Bir türü birden fazla sunucun açıyorsa filex nerede açılacağını sorar. Cevaplarından {n} tanesini hatırlıyor.'],
         'ow.apps_forget':       ['Forget my answers', 'Cevaplarımı unut'],
         'ow.registered':        ['filex is listed under "Open with" for these files.',
-                                 'filex bu dosyalar için “Birlikte aç” listesinde görünür.'],
+                                 'filex bu dosyalar için “Birlikte aç” listesinde görünür.', "这些文件的“打开方式”中已包含 企业网盘。"],
         'ow.dev':               ['Only the installed app is registered with the system - a run from source is not.',
-                                 'Sisteme yalnızca kurulu uygulama kayıtlıdır - kaynaktan çalıştırma kayıtlı değildir.'],
+                                 'Sisteme yalnızca kurulu uygulama kayıtlıdır - kaynaktan çalıştırma kayıtlı değildir.', "只有安装版会注册系统关联，从源码运行不会注册。"],
         // ⚠ The Windows wording is not hedging. Choosing the default handler is
         // the user's act, in the OS, and no application can perform it for them
         // — a button that claimed to would be a button that does nothing.
         'ow.default_win':       ['Windows only lets you choose the default app yourself. This opens the page where you do it.',
-                                 'Varsayılan uygulamayı yalnızca sen seçebilirsin; Windows bu izni uygulamalara vermez. Bu düğme o sayfayı açar.'],
+                                 'Varsayılan uygulamayı yalnızca sen seçebilirsin; Windows bu izni uygulamalara vermez. Bu düğme o sayfayı açar.', "Windows 需要你手动选择默认应用，点击打开相关设置。"],
         'ow.default_linux':     ['Sets filex as the default for these documents on this desktop.',
-                                 'Bu masaüstünde bu belgeler için varsayılanı filex yapar.'],
+                                 'Bu masaüstünde bu belgeler için varsayılanı filex yapar.', "将 企业网盘 设为这些文档的默认打开应用。"],
         // A snap or a Flatpak cannot change the desktop's defaults from inside
         // its sandbox (src/channel.ts → defaultHandlerRoute): no button, the way.
         'ow.default_linux_sandbox': ['This copy runs in a {store} sandbox, which cannot change your desktop’s defaults. Right-click a document in your file manager, choose Open With…, pick filex and set it as the default there.',
-                                 'Bu kopya {store} korumalı alanında çalışıyor ve masaüstünün varsayılanlarını değiştiremez. Dosya yöneticisinde bir belgeye sağ tıkla, Birlikte Aç…’ı seç, filex’i seçip orada varsayılan yap.'],
+                                 'Bu kopya {store} korumalı alanında çalışıyor ve masaüstünün varsayılanlarını değiştiremez. Dosya yöneticisinde bir belgeye sağ tıkla, Birlikte Aç…’ı seç, filex’i seçip orada varsayılan yap.', "此版本运行在 {store} 沙箱中，无法更改桌面默认打开方式。请在文件管理器中右键文档，选择“打开方式”，选中 filex 并设为默认。"],
         'ow.default_mac':       ['macOS sets this in Finder - Get Info → Open with → Change All. This explains where.',
-                                 'macOS bunu Finder’dan ayarlar - Bilgi Al → Şununla aç → Tümünü Değiştir. Bu düğme nereden yapılacağını anlatır.'],
-        'ow.default_btn_win':   ['Open Default apps', 'Varsayılan uygulamaları aç'],
-        'ow.default_btn_linux': ['Make filex the default', 'Varsayılanı filex yap'],
-        'ow.default_btn_mac':   ['How to do it', 'Nasıl yapılır'],
+                                 'macOS bunu Finder’dan ayarlar - Bilgi Al → Şununla aç → Tümünü Değiştir. Bu düğme nereden yapılacağını anlatır.', "在 Finder 中选择“显示简介 → 打开方式 → 全部更改”进行设置。"],
+        'ow.default_btn_win':   ['Open Default apps', 'Varsayılan uygulamaları aç', "打开默认应用设置"],
+        'ow.default_btn_linux': ['Make filex the default', 'Varsayılanı filex yap', "将 企业网盘 设为默认应用"],
+        'ow.default_btn_mac':   ['How to do it', 'Nasıl yapılır', "查看设置方法"],
         'ow.default_done':      ['Done - filex is the default for these documents.',
-                                 'Tamam - bu belgeler için varsayılan artık filex.'],
-        'ow.default_failed':    ['That did not work: {err}', 'Bu işe yaramadı: {err}'],
-        'ow.open_now':          ['Being edited right now', 'Şu anda düzenleniyor'],
-        'ow.writes_to':         ['saves go to {file}', 'kayıtlar {file} dosyasına gider'],
-        'upd.title':            ['Updates', 'Güncellemeler'],
+                                 'Tamam - bu belgeler için varsayılan artık filex.', "已将 企业网盘 设为这些文档的默认应用。"],
+        'ow.default_failed':    ['That did not work: {err}', 'Bu işe yaramadı: {err}', "设置失败：{err}"],
+        'ow.open_now':          ['Being edited right now', 'Şu anda düzenleniyor', "正在编辑"],
+        'ow.writes_to':         ['saves go to {file}', 'kayıtlar {file} dosyasına gider', "保存到 {file}"],
+        'upd.title':            ['Updates', 'Güncellemeler', "更新"],
         'upd.idea':             ['filex updates itself in the background - while you are away, or when you quit. No installer, nothing to click.',
-                                 'filex kendini arka planda günceller - bilgisayar başında değilken ya da çıkışta. Kurulum ekranı yok, tıklayacağın bir şey yok.'],
-        'upd.check':            ['Check now', 'Şimdi denetle'],
-        'upd.checking':         ['Checking…', 'Denetleniyor…'],
-        'upd.current':          ['Up to date', 'Güncel'],
-        'upd.unchecked':        ['Not checked yet', 'Henüz denetlenmedi'],
-        'upd.available':        ['Version {v} found', '{v} sürümü bulundu'],
-        'upd.downloading':      ['Downloading… %{p}', 'İndiriliyor… %{p}'],
-        'upd.ready':            ['Version {v} installs itself shortly', '{v} sürümü birazdan kendiliğinden kurulacak'],
-        'upd.restart':          ['Install it now', 'Şimdi kur'],
-        'upd.error':            ['Could not check for updates', 'Güncelleme denetlenemedi'],
+                                 'filex kendini arka planda günceller - bilgisayar başında değilken ya da çıkışta. Kurulum ekranı yok, tıklayacağın bir şey yok.', "企业网盘 会在空闲或退出时于后台自动更新，无需手动运行安装程序。"],
+        'upd.check':            ['Check now', 'Şimdi denetle', "检查更新"],
+        'upd.checking':         ['Checking…', 'Denetleniyor…', "正在检查…"],
+        'upd.current':          ['Up to date', 'Güncel', "已是最新版本"],
+        'upd.unchecked':        ['Not checked yet', 'Henüz denetlenmedi', "尚未检查"],
+        'upd.available':        ['Version {v} found', '{v} sürümü bulundu', "发现版本 {v}"],
+        'upd.downloading':      ['Downloading… %{p}', 'İndiriliyor… %{p}', "正在下载… %{p}"],
+        'upd.ready':            ['Version {v} installs itself shortly', '{v} sürümü birazdan kendiliğinden kurulacak', "版本 {v} 即将自动安装"],
+        'upd.restart':          ['Install it now', 'Şimdi kur', "立即安装"],
+        'upd.error':            ['Could not check for updates', 'Güncelleme denetlenemedi', "无法检查更新"],
         'upd.manual':           ['Version {v} is out - install it by downloading',
-                                 '{v} sürümü çıktı - indirerek kurun'],
+                                 '{v} sürümü çıktı - indirerek kurun', "版本 {v} 已发布，请下载安装"],
         'upd.manual_idea':      ['This macOS build is not signed for self-update; new versions install as a fresh download.',
-                                 'Bu macOS paketi kendini güncellemek için imzalı değil; yeni sürümler indirilerek kurulur.'],
+                                 'Bu macOS paketi kendini güncellemek için imzalı değil; yeni sürümler indirilerek kurulur.', "此 macOS 版本未配置自动更新签名，请下载新版本安装。"],
         'upd.portable_manual':  ['Version {v} is out - download it and replace this .exe',
-                                 '{v} sürümü çıktı - indirip bu .exe dosyasının yerine koyun'],
+                                 '{v} sürümü çıktı - indirip bu .exe dosyasının yerine koyun', "版本 {v} 已发布，请下载并替换此 .exe 文件"],
         'upd.portable_idea':    ['This portable copy does not update itself - there is nothing installed for an update to replace. Download a new .exe and put it over this one; the folder beside it keeps your accounts and settings.',
-                                 'Bu taşınabilir kopya kendini güncellemez - güncellemenin değiştireceği kurulu bir şey yok. Yeni bir .exe indirip bunun üzerine koyun; yanındaki klasör hesaplarınızı ve ayarlarınızı korur.'],
-        'upd.download':         ['Download', 'İndir'],
-        'upd.store':            ['{store} keeps this copy up to date', 'Bu kopyayı {store} güncel tutuyor'],
+                                 'Bu taşınabilir kopya kendini güncellemez - güncellemenin değiştireceği kurulu bir şey yok. Yeni bir .exe indirip bunun üzerine koyun; yanındaki klasör hesaplarınızı ve ayarlarınızı korur.', "便携版不会自动更新。请下载新的 .exe 覆盖当前文件；旁边的文件夹保留账号和设置。"],
+        'upd.download':         ['Download', 'İndir', "下载"],
+        'upd.store':            ['{store} keeps this copy up to date', 'Bu kopyayı {store} güncel tutuyor', "{store} 会自动更新此版本"],
         'upd.store_idea':       ['This copy was installed from {store}, and new versions arrive the same way - there is nothing to check or download here.',
-                                 'Bu kopya {store} üzerinden kuruldu; yeni sürümler de aynı yoldan gelir. Burada denetlenecek ya da indirilecek bir şey yok.'],
-        'upd.open_store':       ['Open store page', 'Mağaza sayfasını aç'],
+                                 'Bu kopya {store} üzerinden kuruldu; yeni sürümler de aynı yoldan gelir. Burada denetlenecek ya da indirilecek bir şey yok.', "此版本通过 {store} 安装，新版本也通过商店更新，无需在此检查或下载。"],
+        'upd.open_store':       ['Open store page', 'Mağaza sayfasını aç', "打开商店页面"],
         'upd.dev':              ['Only the installed app updates itself.',
-                                 'Yalnızca kurulu uygulama kendini günceller.'],
-        'set.portable':         ['Portable copy', 'Taşınabilir kopya'],
+                                 'Yalnızca kurulu uygulama kendini günceller.', "仅安装版支持自动更新。"],
+        'set.portable':         ['Portable copy', 'Taşınabilir kopya', "便携版"],
         'set.portable_sub':     ['Everything this copy keeps - accounts, settings, sync state, logs - is in the folder beside the .exe. Delete that folder and nothing of yours is left on this machine.',
-                                 'Bu kopyanın tuttuğu her şey - hesaplar, ayarlar, senkron durumu, günlükler - .exe dosyasının yanındaki klasörde. O klasörü silin, bu makinede size ait hiçbir şey kalmaz.'],
+                                 'Bu kopyanın tuttuğu her şey - hesaplar, ayarlar, senkron durumu, günlükler - .exe dosyasının yanındaki klasörde. O klasörü silin, bu makinede size ait hiçbir şey kalmaz.', "账号、设置、同步状态和日志均保存在 .exe 旁的文件夹中，删除该文件夹即可清除本机数据。"],
         'set.portable_stuck':   ['This .exe cannot write next to itself (a read-only disk, or a folder that needs administrator rights), so its files are here instead. Deleting the .exe will NOT remove them.',
-                                 'Bu .exe kendi yanına yazamıyor (salt okunur disk ya da yönetici hakkı isteyen bir klasör), bu yüzden dosyaları burada duruyor. .exe dosyasını silmek onları KALDIRMAZ.'],
-        'set.portable_show':    ['Show folder', 'Klasörü aç'],
-        'set.on':               ['On', 'Açık'],
-        'set.off':              ['Off', 'Kapalı'],
-        'set.unknown_account':  ['unknown account', 'bilinmeyen hesap'],
+                                 'Bu .exe kendi yanına yazamıyor (salt okunur disk ya da yönetici hakkı isteyen bir klasör), bu yüzden dosyaları burada duruyor. .exe dosyasını silmek onları KALDIRMAZ.', "无法写入 .exe 所在目录，数据改存于下方位置。删除 .exe 不会清除这些数据。"],
+        'set.portable_show':    ['Show folder', 'Klasörü aç', "显示文件夹"],
+        'set.on':               ['On', 'Açık', "开启"],
+        'set.off':              ['Off', 'Kapalı', "关闭"],
+        'set.unknown_account':  ['unknown account', 'bilinmeyen hesap', "未知账号"],
 
-        'sync.waiting':         ['waiting to start', 'başlaması bekleniyor'],
-        'sync.watching':        ['watching for changes', 'değişiklikler izleniyor'],
-        'sync.stopped':         ['stopped', 'durdu'],
-        'sync.paused':          ['paused - resume sync to continue', 'duraklatıldı - devam etmek için eşitlemeyi sürdür'],
+        'sync.waiting':         ['waiting to start', 'başlaması bekleniyor', "等待启动"],
+        'sync.watching':        ['watching for changes', 'değişiklikler izleniyor', "正在监测更改"],
+        'sync.stopped':         ['stopped', 'durdu', "已停止"],
+        'sync.paused':          ['paused - resume sync to continue', 'duraklatıldı - devam etmek için eşitlemeyi sürdür', "已暂停，恢复同步后继续"],
         'sync.signed_out':      ['stopped - the server signed this account out; Reconnect to continue',
-                                 'durdu - sunucu bu hesabın oturumunu kapattı; devam etmek için Yeniden bağlan'],
+                                 'durdu - sunucu bu hesabın oturumunu kapattı; devam etmek için Yeniden bağlan', "服务器已退出此账号，同步已停止；重新连接后继续"],
         'sync.held_one':        ['1 item on this computer is not on the server or differs from it.',
-                                 'Bu bilgisayardaki 1 öğe sunucuda yok ya da sunucudakinden farklı.'],
+                                 'Bu bilgisayardaki 1 öğe sunucuda yok ya da sunucudakinden farklı.', "此电脑有 1 个文件不在服务器上或内容不同。"],
         'sync.held_many':       ['{n} items on this computer are not on the server or differ from it.',
-                                 'Bu bilgisayardaki {n} öğe sunucuda yok ya da sunucudakinden farklı.'],
+                                 'Bu bilgisayardaki {n} öğe sunucuda yok ya da sunucudakinden farklı.', "此电脑有 {n} 个文件不在服务器上或内容不同。"],
         'sync.held_sub':        ["filex is holding them back instead of uploading them: this folder's first sync would have sent a great many items into a server folder that already has content - which is what an old copy of the folder looks like. Everything else keeps syncing.",
-                                 'filex bunları yüklemek yerine bekletiyor: bu klasörün ilk eşitlemesi, zaten içeriği olan bir sunucu klasörüne çok sayıda öğe gönderecekti - bu, klasörün eski bir kopyasına benziyor. Geri kalan her şey eşitlenmeye devam ediyor.'],
-        'sync.held_upload':     ['Upload them', 'Sunucuya yükle'],
-        'sync.held_discard':    ['Delete from this computer', 'Bu bilgisayardan sil'],
+                                 'filex bunları yüklemek yerine bekletiyor: bu klasörün ilk eşitlemesi, zaten içeriği olan bir sunucu klasörüne çok sayıda öğe gönderecekti - bu, klasörün eski bir kopyasına benziyor. Geri kalan her şey eşitlenmeye devam ediyor.', "此文件夹首次同步会向已有内容的服务器文件夹发送大量文件，可能来自旧副本，因此这些文件暂缓上传。其他文件继续同步。"],
+        'sync.held_upload':     ['Upload them', 'Sunucuya yükle', "上传这些文件"],
+        'sync.held_discard':    ['Delete from this computer', 'Bu bilgisayardan sil', "从此电脑删除"],
         'sync.renamed_title':   ['Named differently on this computer', 'Bu bilgisayarda başka adla'],
         'sync.renamed_sub':     ["This computer cannot use these server names, so the files are kept here under another name. They sync as usual: a change here goes to the server's name.",
                                  'Bu bilgisayar bu sunucu adlarını kullanamıyor; dosyalar burada başka bir adla tutuluyor. Her zamanki gibi eşitlenirler: burada yapılan bir değişiklik sunucudaki ada gider.'],
         'sync.renamed_more':    ['and {n} more', 've {n} öğe daha'],
-        'sync.pending':         ['waiting for its first check', 'ilk denetimini bekliyor'],
-        'sync.moving':          ['moving to the new filex folder…', 'yeni filex klasörüne taşınıyor…'],
-        'set.sync_root_moving': ['Moving…', 'Taşınıyor…'],
-        'sync.exited':          ['the sync engine stopped (exit {code})', 'eşitleme motoru durdu (çıkış {code})'],
+        'sync.pending':         ['waiting for its first check', 'ilk denetimini bekliyor', "等待首次检查"],
+        'sync.moving':          ['moving to the new filex folder…', 'yeni filex klasörüne taşınıyor…', "正在移到新的 filex 文件夹…"],
+        'set.sync_root_moving': ['Moving…', 'Taşınıyor…', "正在移动…"],
+        'sync.exited':          ['the sync engine stopped (exit {code})', 'eşitleme motoru durdu (çıkış {code})', "同步引擎已停止（退出码 {code}）"],
         // An engine that never wrote one event and exited: it does not speak
         // the --json stream (older than this app, FILEX_CLI) or stopped before
         // it could. Its own words follow, as for any engine error.
         'sync.no_stream':       ['the sync engine could not start (exit {code}) - it may be older than this app',
-                                 'eşitleme motoru başlatılamadı (çıkış {code}) - bu uygulamadan eski olabilir'],
-        'sync.restarting':      ['- starting it again shortly', '- birazdan yeniden başlatılıyor'],
+                                 'eşitleme motoru başlatılamadı (çıkış {code}) - bu uygulamadan eski olabilir', "同步引擎无法启动（退出码 {code}），可能比此应用版本旧"],
+        'sync.restarting':      ['- starting it again shortly', '- birazdan yeniden başlatılıyor', "- 即将重新启动"],
 
-        'pick.title':           ['Choose a folder on the server', 'Sunucuda bir klasör seç'],
-        'pick.storages':        ['Storages on this server', 'Bu sunucudaki depolar'],
-        'pick.loading':         ['Loading…', 'Yükleniyor…'],
-        'pick.empty':           ['No folders here.', 'Burada klasör yok.'],
-        'pick.up':              ['Up', 'Üst klasör'],
-        'pick.use':             ['Sync this folder', 'Bu klasörü eşitle'],
-        'pick.close':           ['Close', 'Kapat'],
+        'pick.title':           ['Choose a folder on the server', 'Sunucuda bir klasör seç', "选择服务器文件夹"],
+        'pick.storages':        ['Storages on this server', 'Bu sunucudaki depolar', "服务器存储"],
+        'pick.loading':         ['Loading…', 'Yükleniyor…', "正在加载…"],
+        'pick.empty':           ['No folders here.', 'Burada klasör yok.', "暂无文件夹。"],
+        'pick.up':              ['Up', 'Üst klasör', "上一级"],
+        'pick.use':             ['Sync this folder', 'Bu klasörü eşitle', "同步此文件夹"],
+        'pick.close':           ['Close', 'Kapat', "关闭"],
         'pick.pick_storage':    ['Open a storage first, then choose a folder inside it.',
-                                 'Önce bir depo aç, sonra içindeki klasörü seç.'],
+                                 'Önce bir depo aç, sonra içindeki klasörü seç.', "请先打开存储，再选择其中的文件夹。"],
       };
       function T(key, vars) {
         const entry = STRINGS[key];
-        let s = entry ? (LANG === 'tr' ? entry[1] : entry[0]) : key;
+        let s = entry ? (LANG === 'zh-CN' ? (entry[2] ?? entry[0]) : LANG === 'tr' ? entry[1] : entry[0]) : key;
         if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
         return s;
       }
@@ -1220,61 +1220,11 @@
       // Mounted once per account. `auth.token` is a FUNCTION, which the component
       // supports: the credential is fetched from the main process at call time
       // rather than being handed to this page up front and kept lying around.
-      // The application's own mark — the same folder-and-check the web app uses
-      // (web/src/components/LogoMark.vue), so the desktop and the browser are
-      // recognisably one product. Fixed: it says filex, never which server.
-      // gorunum:v1 — flat product blue, not the old indigo→violet gradient.
-      // The fill is the palette's own `--fe-primary`, exactly as
-      // web/src/components/LogoMark.vue does it, so the mark is #2f6ceb on the
-      // light variant and #5b8cff on the dark one and it follows any theme the
-      // product ever ships.
-      //
-      // ⚠ The literal after the comma is a floor, not the value in use: `fill`
-      // has no inherited value to fall back to, so a context where the
-      // stylesheet has not loaded would paint the mark BLACK rather than blue.
-      // This window loads it in <head> (see the <link> above), so the token
-      // always wins — measured 2026-09-12, computed fill rgb(47,108,235).
-      const ICON_APP =
-        '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-        '<rect width="32" height="32" rx="8" fill="var(--fe-primary, #2f6ceb)"/>' +
-        '<path d="M7 11a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11z" ' +
-        'fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>' +
-        '<path d="M11.5 17.5l3 2.5 5.5-6" fill="none" stroke="#fff" stroke-width="1.8" ' +
-        'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      // The bundled Web brand is available offline and before account branding loads.
+      const ICON_APP = '<img src="app://shell/brand.png" alt="企业网盘" style="width:100%;height:100%;object-fit:contain">';
 
-      /**
-       * The SAME mark, as something an `<img src>` can load — for the
-       * explorer's own top bar (`config.brand`, gorunum:v3-shell).
-       *
-       * ⚠⚠ Why config and not a slot: a host that mounts `<filex-explorer>`
-       * cannot fill ANY slot in it. Vue projects light DOM into a custom
-       * element only through a native `<slot>` inside a shadow root, and this
-       * element is deliberately `shadowRoot: false` because the whole product
-       * look is one global stylesheet. Measured from this window before the
-       * config field existed: the trailing cluster's `header-actions` slot
-       * counted 0 children no matter what was put in the element.
-       *
-       * Derived from ICON_APP rather than pasted as a second blob, so the boot
-       * surface and the top bar cannot drift into two different logos.
-       *
-       * ⚠ Three things an inline SVG gets for free and a data: URI does not:
-       *   · `xmlns` — the HTML parser supplies it for inline SVG; a standalone
-       *     SVG document without it does not render at all.
-       *   · custom properties — an SVG loaded as an IMAGE is its own document
-       *     and cannot see this page's `--fe-primary`, so the fill has to be
-       *     the RESOLVED colour, baked in, and re-baked when the mode changes
-       *     (see setDark). Left as `var()` it would silently paint the light
-       *     blue on a dark window.
-       *   · a literal `#` — it opens a fragment inside a data: URI, and the
-       *     colour is `#2f6ceb`. base64 sidesteps that entirely.
-       */
       function brandMarkUrl() {
-        const primary = getComputedStyle(document.documentElement)
-          .getPropertyValue('--fe-primary').trim() || '#2f6ceb';
-        const svg = ICON_APP
-          .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-          .replace('var(--fe-primary, #2f6ceb)', primary);
-        return 'data:image/svg+xml;base64,' + btoa(svg);
+        return 'app://shell/brand.png';
       }
 
       // ── the server's identity ─────────────────────────────────
@@ -1282,6 +1232,14 @@
       // account and cached for the life of the window. One request per account,
       // never per repaint: renderRail() runs on every sync tick.
       const brands = new Map();
+
+      function explorerBrand(accountId) {
+        const brand = brands.get(accountId);
+        return {
+          name: brand?.name?.trim() || '企业网盘',
+          markUrl: brand?.logoUrl?.trim() || brandMarkUrl(),
+        };
+      }
 
       /** Cached branding for an account, or null while unknown. */
       function brandOf(accountId) {
@@ -1291,13 +1249,13 @@
 
       /**
        * The MAIN window's title = the active server's whitelabel NAME, or the
-       * product name "filex" when that server sets no branding. A DOCUMENT opens
+       * bundled brand when that server sets no branding. A DOCUMENT opens
        * in its own window (openDoc → main process), whose page titles itself with
        * the file name — so this only ever names the explorer window.
        */
       function applyWindowTitle() {
         const b = brands.get(state.activeId);
-        document.title = (b && b.name) ? b.name : 'filex';
+        document.title = (b && b.name) ? b.name : '企业网盘';
       }
 
       /** Per-machine open gesture: 'single' or 'double' (default). Touch is
@@ -1337,7 +1295,12 @@
         try {
           const b = await window.filexApp.branding(account.id);
           brands.set(account.id, b || { name: '', logoUrl: '' });
-          if (account.id === state.activeId) applyWindowTitle();
+          if (account.id === state.activeId) {
+            applyWindowTitle();
+            if (explorer && mountedFor === account.id) {
+              explorer.config = { ...explorer.config, brand: explorerBrand(account.id) };
+            }
+          }
           if (b && b.logoUrl) { renderRail(); repaintBoot(); }
         } catch {
           // A server with no branding set, or an older build without the
@@ -1364,7 +1327,7 @@
         b.innerHTML = `<div class="boot__inner">${mark}${html}</div>`;
         b.classList.add('on');
       }
-      /** Re-paints the boot surface in place — used when branding lands after
+      /** Re-paints the boot surface in place - used when branding lands after
        *  the surface is already up, which is the normal ordering. */
       function repaintBoot() {
         if (bootHtml !== null && $('#boot').classList.contains('on')) showBoot(bootHtml);
@@ -1531,7 +1494,7 @@
           // of the top bar. Without this the desktop window's top-left corner
           // is blank while the web app's is not: the same product, shipped two
           // ways, with a logo in only one of them. See brandMarkUrl().
-          brand: { name: 'filex', markUrl: brandMarkUrl() },
+          brand: explorerBrand(account.id),
           // One storage does not deserve a drive-picker in front of it: open the
           // files. More than one, and the root listing is the useful landing.
           // A pending notification or palette hit is carried out AFTER the
@@ -1817,7 +1780,7 @@
           // fallback for servers that never set a logo, not the default.
           if (brand) {
             b.classList.add('avatar--brand');
-            b.title = `${brand.name || host(a.serverUrl)}\n${a.email}\n${host(a.serverUrl)}`;
+            b.title = `${brand.name || host(a.serverUrl)}\n${(a.displayName || a.email || a.userId)}\n${host(a.serverUrl)}`;
             const img = document.createElement('img');
             img.src = brand.logoUrl;
             img.alt = brand.name || '';
@@ -1831,9 +1794,9 @@
             });
             b.appendChild(img);
           } else {
-            b.style.background = avatarColor(a.email + a.serverUrl);
-            b.title = `${a.email}\n${host(a.serverUrl)}`;
-            b.appendChild(document.createTextNode(initials(a.email)));
+            b.style.background = avatarColor((a.displayName || a.email || a.userId) + a.serverUrl);
+            b.title = `${(a.displayName || a.email || a.userId)}\n${host(a.serverUrl)}`;
+            b.appendChild(document.createTextNode(initials(String(a.displayName || a.email || a.userId || '?'))));
           }
           if (st || a.signedOut) {
             const dot = document.createElement('span');
@@ -1938,7 +1901,7 @@
         const accounts = state.accounts.length ? state.accounts.map((a) => `
           <div class="card"><div class="between">
             <div style="min-width:0">
-              <div class="label">${esc(a.email)}</div>
+              <div class="label">${esc((a.displayName || a.email || a.userId))}</div>
               <div class="muted" style="overflow-wrap:anywhere">${esc(a.serverUrl)}</div>
               ${a.signedOut ? `<div class="muted err">${esc(T('set.signed_out'))}</div>` : ''}
             </div>
@@ -2010,7 +1973,7 @@
             <div style="min-width:0">
               <div><code>${esc(f.remotePath)}</code></div>
               <div class="muted" style="overflow-wrap:anywhere">↔ ${esc(f.localPath)}</div>
-              <div class="muted">${esc(acc ? acc.email : T('set.unknown_account'))}</div>
+              <div class="muted">${esc(acc ? (acc.displayName || acc.email || acc.userId) : T('set.unknown_account'))}</div>
               <div class="muted ${cls}" data-line${v.kind === 'busy' ? ` data-busy title="${esc(v.detail)}"` : ''}>${esc(line)}</div>
               ${live ? `<div class="muted" data-live="${esc(st.live)}">${esc(live)}</div>` : ''}
               ${localNote ? `<div class="muted" data-local="${esc(h.local.code)}" title="${esc(h.local.detail || '')}">${esc(localNote)}</div>` : ''}

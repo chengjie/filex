@@ -15,7 +15,7 @@
 // src/notifications.ts and src/account-state.ts).
 
 /** The two languages this app's own chrome is drawn in. */
-export type UiLocale = 'en' | 'tr';
+export type UiLocale = 'en' | 'tr' | 'zh-CN';
 
 function primary(tag: string | null | undefined): string {
   return String(tag ?? '').trim().toLowerCase().split(/[-_]/)[0] ?? '';
@@ -32,8 +32,9 @@ function primary(tag: string | null | undefined): string {
  */
 export function uiLocaleFor(account: string | null | undefined, system: string): UiLocale {
   const a = primary(account);
+  if (a === 'zh') return 'zh-CN';
   if (a === 'en' || a === 'tr') return a;
-  return primary(system) === 'tr' ? 'tr' : 'en';
+  return primary(system) === 'zh' ? 'zh-CN' : primary(system) === 'tr' ? 'tr' : 'en';
 }
 
 /** users.locale out of `GET /api/auth/me` - '' when the account holds none. */
@@ -70,6 +71,6 @@ export function prefsWithLocale(got: unknown, code: string): { prefs: Record<str
  * language to write to the account, or null for none.
  */
 export function pinToAdopt(pinned: string | null | undefined, account: string): string | null {
-  if (pinned !== 'en' && pinned !== 'tr') return null;
+  if (pinned !== 'en' && pinned !== 'tr' && pinned !== 'zh-CN') return null;
   return account ? null : pinned;
 }

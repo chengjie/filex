@@ -57,6 +57,9 @@ export function beginBrowserAuth(serverInput: string): PendingAuth {
 }
 
 export interface ExchangeResult {
+  user_id?: number;
+  display_name?: string;
+  username?: string;
   token: string;
   email: string;
 }

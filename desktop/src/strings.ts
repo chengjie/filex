@@ -6,7 +6,7 @@
 // ⚠ No `electron` import, so node:test can drive it.
 
 /** key → [English, Turkish] */
-export type Bilingual = Readonly<Record<string, readonly [en: string, tr: string]>>;
+export type Bilingual = Readonly<Record<string, readonly [en: string, tr: string, zh?: string]>>;
 
 /**
  * One string of `table` in `locale`, every `{name}` filled from `vars`.
@@ -19,10 +19,10 @@ export type Bilingual = Readonly<Record<string, readonly [en: string, tr: string
 export function bilingual(
   table: Bilingual,
   key: string,
-  locale: 'en' | 'tr',
+  locale: 'en' | 'tr' | 'zh-CN',
   vars: Readonly<Record<string, string>> = {},
 ): string {
   const pair = table[key];
-  const raw = pair ? (locale === 'tr' ? pair[1] : pair[0]) : key;
+  const raw = pair ? (locale === 'zh-CN' ? (pair[2] ?? pair[0]) : locale === 'tr' ? pair[1] : pair[0]) : key;
   return Object.entries(vars).reduce<string>((acc, [k, v]) => acc.replaceAll(`{${k}}`, v), raw);
 }
