@@ -54,3 +54,27 @@ itself is `src/protocol.ts` (also exported as `@brftech/filex-app-ui/protocol`),
 which filex's own frame imports, so the two sides cannot drift.
 
 MIT © BRF Tech
+
+### FilexNAS generic file presentation bridge (2026-10-16)
+
+FilexNAS hosts with this extension offer `fx.openPath(path, directory?)` and
+`fx.thumbnails(paths)`. These are optional extensions, not upstream 0.56.3
+capabilities. Older hosts answer `unknown_method`.
+
+- `openPath` requires an active user gesture and a host navigator. A file is
+  opened in the host's original viewer, with its normal live read/save ACL;
+  no file bytes are returned to the calling interface. The promise settles
+  when the viewer closes. A directory is checked using the authenticated
+  manager before navigation. Unsupported placements answer `unavailable`.
+- `thumbnails` requires `files:read`, rechecks the installed view's grant,
+  and reads current manager listings. At most 30 explicit file paths per call;
+  only their raster thumbnail bytes (at most 2 MiB each) cross the bridge.
+  Missing/revoked/encrypted files keep their type icons. No sibling metadata,
+  signed URLs or authentication credentials are passed to the interface.
+- Theme events include the existing spacing/height tokens as well as colours,
+  and are emitted on palette changes even when light/dark mode stays the same.
+  Interfaces may bundle the existing core stylesheet sources and file icons;
+  no new theme variables or copied component implementation is necessary.
+
+The bridge has no application-name dispatch. Account and directory permissions
+are unchanged. The app's own `ui` and `files:read` grants are reviewed on upgrade.

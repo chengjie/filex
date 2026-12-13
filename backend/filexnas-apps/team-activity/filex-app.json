@@ -1,0 +1,35 @@
+{
+  "manifest_version": 1,
+  "name": "filexnas-team-activity",
+  "version": "0.4.3",
+  "label": {
+    "en": "Team activity",
+    "zh": "团队动态"
+  },
+  "description": {
+    "en": "Recent uploads and updates in folders you can access. Requires the FilexNAS activity extension.",
+    "zh": "查看有权访问目录中的近期上传和修改动态。需要 FilexNAS 团队动态扩展。"
+  },
+  "languages": [
+    "en",
+    "zh"
+  ],
+  "permissions": [
+    "activity:read",
+    "files:read"
+  ],
+  "views": [
+    {
+      "id": "feed",
+      "placement": "home",
+      "label": {
+        "en": "Team activity",
+        "zh": "团队动态"
+      },
+      "ui": "index.html"
+    }
+  ],
+  "ui": {
+    "bundle": {}
+  }
+}

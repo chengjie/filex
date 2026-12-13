@@ -52,7 +52,7 @@ import SurfaceSignaturePad from './nodes/SurfaceSignaturePad.vue';
 import SurfacePdfFields from './nodes/SurfacePdfFields.vue';
 
 /** What the value-holding and file-reading nodes need from the explorer's API. */
-export type SurfaceApi = Pick<FileApi, 'index' | 'pluginUsers' | 'fetchBlob'>;
+export type SurfaceApi = Pick<FileApi, 'index' | 'pluginUsers' | 'fetchBlob'> & Partial<Pick<FileApi, 'authHeaders' | 'credentialsMode' | 'previewUrl'>>;
 
 const props = defineProps<{
   nodes: SurfaceNode[];
@@ -189,6 +189,7 @@ function people(v: unknown): PluginPerson[] {
         @update:values="onFormValues"
       />
       <SurfaceSteps v-else-if="n.type === 'steps'" :items="p<StepsNodeProps>(n).items ?? []" :locale="locale" />
+
       <SurfaceList
         v-else-if="n.type === 'list'"
         :columns="p<ListNodeProps>(n).columns ?? []"

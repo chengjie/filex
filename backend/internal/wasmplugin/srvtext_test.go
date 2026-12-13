@@ -3,6 +3,7 @@ package wasmplugin
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -141,4 +142,36 @@ func TestLanguageRows_PluralFormsAreNotUnknown(t *testing.T) {
 	assert.Equal(t, 2, rows[0].Translated)
 	assert.Equal(t, 1, rows[0].Unknown, "only nope_few: its base is not a key filex has")
 	assert.Equal(t, 50, rows[0].Percent)
+}
+
+// Redundant singular forms must not inflate coverage for Chinese.
+func TestLanguageRows_LanguageSpecificCoverage(t *testing.T) {
+	for _, tc := range []struct {
+		code                       string
+		redundant                  bool
+		total, translated, percent int
+	}{
+		{"zh", false, 2, 2, 100},
+		{"zh", true, 2, 2, 100},
+		{"ja", false, 2, 2, 100},
+		{"en", false, 3, 2, 66},
+		{"en", true, 3, 3, 100},
+	} {
+		t.Run(fmt.Sprintf("%s/redundant=%t", tc.code, tc.redundant), func(t *testing.T) {
+			reg, _ := newPackRegistry(t, nil)
+			entries := map[string]string{"toast.restored": "translated", "standalone_one": "literal"}
+			if tc.redundant {
+				entries["toast.restored_one"] = "singular"
+			}
+			m, err := ParseManifest(packManifest(t, "lang-test", map[string]map[string]string{tc.code: entries}))
+			require.NoError(t, err)
+			reg.SetCatalogue([]string{"toast.restored", "toast.restored_one", "standalone_one"})
+			rows := reg.LanguageRows(m)
+			require.Len(t, rows, 1)
+			assert.Equal(t, tc.total, rows[0].Total)
+			assert.Equal(t, tc.translated, rows[0].Translated)
+			assert.Equal(t, tc.percent, rows[0].Percent)
+			assert.Zero(t, rows[0].Unknown)
+		})
+	}
 }

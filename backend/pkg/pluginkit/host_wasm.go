@@ -131,6 +131,11 @@ func hostCertIssue(b []byte) []byte       { return call(hostCertIssueRaw, b) }
 func hostSign(b []byte) []byte            { return call(hostSignRaw, b) }
 func hostKeyDestroy(b []byte) []byte      { return call(hostKeyDestroyRaw, b) }
 
+//go:wasmimport extism:host/user activity_list
+func hostActivityListRaw(ptr uint64) uint64
+
+func hostActivityList(b []byte) []byte { return call(hostActivityListRaw, b) }
+
 // The app's own data, and whether one of filex's links is still open (0.60).
 
 //go:wasmimport extism:host/user data_get

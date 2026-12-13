@@ -96,11 +96,17 @@ export function openTargetFor(
     return { href: pluginPageUrl(base, { plugin: opts.plugin, view: req.view, path: req.path }), newTab: true };
   }
 
+  // A trailing slash explicitly addresses a folder, without selecting it in its parent.
+  if (!req.action && !req.view && req.path.endsWith('/')) {
+    const hash = openHashFor(req.path).split('/').map(encodeURIComponent).join('/');
+    return { href: `${base}/explore#${hash}`, newTab: false };
+  }
   const q: string[] = [`select=${encodeURIComponent(req.path)}`, `app=${encodeURIComponent(opts.plugin)}`];
   // ⚠ `action` OR `view`, never both — the contract says naming both is not
   // a request, and sending both would leave the explorer to pick one.
   if (req.action) q.push(`appAction=${encodeURIComponent(req.action)}`);
   else if (req.view) q.push(`appView=${encodeURIComponent(req.view)}`);
-  const hash = openHashFor(req.path);
+  else q.push('appOpen=1');
+  const hash = openHashFor(req.path).split('/').map(encodeURIComponent).join('/');
   return { href: `${base}/explore?${q.join('&')}${hash ? `#${hash}` : ''}`, newTab: false };
 }

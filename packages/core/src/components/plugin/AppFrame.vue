@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { appPath, appThumbnails } from "../../lib/appFileAccess";
+import { useThemeState } from "../../lib/themes";
 /**
  * AppFrame — the ONE frame an app's own interface runs in, wherever it is
  * opened: a dialog (`modal`), a tab of its own (`page`), a section of the
@@ -150,6 +152,7 @@ export interface AppFrameFile {
 
 const props = defineProps<{
   api: FileApi;
+  openPath?: (path: string, directory: boolean) => void | Promise<void>;
   /** The app (plugin name) and the view the interface draws. */
   app: string;
   version?: string;
@@ -253,6 +256,7 @@ const TOKENS = [
   '--fe-radius', '--fe-radius-sm', '--fe-radius-md', '--fe-radius-lg',
   '--fe-font', '--fe-font-mono', '--fe-text-xs', '--fe-text-sm', '--fe-text-md',
   '--fe-shadow', '--fe-shadow-sm',
+  '--fe-gap-xs', '--fe-gap-sm', '--fe-gap', '--fe-gap-lg', '--fe-h-sm', '--fe-h-md', '--fe-h-lg',
 ];
 
 function themeInfo(): Theme {
@@ -976,8 +980,32 @@ async function actionLabel(id: string): Promise<string> {
   return id;
 }
 
+let openingPath = false;
 const handlers = {
   'session.get': () => session(),
+  async 'file.thumbnails'(params: unknown) {
+    need('files:read');
+    refuseWhilePlain('thumbnails');
+    const catalog = await props.api.pluginActions();
+    const currentView = catalog.views?.find(v => v.plugin === props.app && v.id === props.view);
+    if (!currentView?.ui?.grants.includes('files:read')) throw new BridgeFailure('not_granted');
+    return appThumbnails(props.api, (params as {paths?: unknown})?.paths);
+  },
+  async 'ui.openPath'(params: unknown) {
+    if (!props.openPath) throw new BridgeFailure('unavailable', 'this host cannot open paths');
+    if (openingPath || !activationLive()) throw new BridgeFailure('unavailable', 'open requires an active user gesture');
+    const p = params as {path?: unknown; directory?: boolean};
+    const path = appPath(p?.path);
+    // File content remains in the native viewer; its original endpoints
+    // authorize each read/save. Directories are checked before navigation.
+    openingPath = true;
+    try {
+      if (p.directory) await props.api.index(path);
+      // Keyboard events in an opaque frame never bubble to the host viewer.
+      frame?.blur();
+      await props.openPath(path, p.directory === true);
+    } finally { openingPath = false; }
+  },
 
   async 'file.read'(params: unknown) {
     need('files:read');
@@ -1604,7 +1632,8 @@ watch(
 );
 
 // The look and the language follow the explorer while the frame is open.
-watch(mode, () => bridge?.emit('theme', themeInfo()));
+const { themeId: paletteId } = useThemeState();
+watch([mode, paletteId], () => bridge?.emit('theme', themeInfo()), { flush: 'post' });
 watch(
   () => props.locale,
   (l) => bridge?.emit('locale', { locale: l, dir: localeDir(l) }),

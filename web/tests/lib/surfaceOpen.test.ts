@@ -56,7 +56,13 @@ describe('where it sends the person', () => {
 
   it('naming neither just opens the file', () => {
     const t = openTargetFor({ path: 'depo://nda.pdf' }, { plugin: 'sign', base: '/admin/' });
-    expect(t.href).toBe('/admin/explore?select=depo%3A%2F%2Fnda.pdf&app=sign#depo');
+    expect(t.href).toBe('/admin/explore?select=depo%3A%2F%2Fnda.pdf&app=sign&appOpen=1#depo');
+  });
+
+  it('opens a folder itself and encodes reserved characters in its hash', () => {
+    expect(openTargetFor({ path: '团队://设计 #1/子目录/' }, { plugin: 'activity', base: '/drive/' }).href)
+      .toBe('/drive/explore#%E5%9B%A2%E9%98%9F/%E8%AE%BE%E8%AE%A1%20%231/%E5%AD%90%E7%9B%AE%E5%BD%95');
+    expect(openTargetFor({ path: 'main://' }, { plugin: 'activity', base: '/drive/' }).href).toBe('/drive/explore#main');
   });
 
   it('a frame with nowhere to go gets nowhere to go', () => {

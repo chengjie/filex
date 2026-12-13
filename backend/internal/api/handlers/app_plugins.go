@@ -1237,6 +1237,13 @@ func (h *AppPlugins) checkSurfaceOpen(r *http.Request, s *wire.Surface) {
 	if s == nil || s.Open == nil {
 		return
 	}
+	// A denied navigation must say why and keep the current surface usable.
+	defer func() {
+		if s.Open == nil {
+			lang := langOf(r)
+			s.Toast = wire.Text{lang: srvtext.Text(lang, "server.error.permission_denied", nil)}
+		}
+	}()
 	storageID, rels, err := h.resolvePaths(r.Context(), 0, []string{s.Open.Path})
 	if err != nil || len(rels) != 1 {
 		s.Open = nil

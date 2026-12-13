@@ -56,6 +56,7 @@ func hostFunctions() []HostFunc {
 		jsonFn("state_get", PermState, hfStateGet),
 		jsonFn("state_set", PermState, hfStateSet),
 		jsonFn("state_list", PermState, hfStateList),
+		jsonFn("activity_list", PermActivityRead, hfActivityList),
 		jsonFn("file_lock", PermFilesLock, hfFileLock),
 		jsonFn("file_unlock", PermFilesLock, hfFileUnlock),
 		jsonFn("engine_available", "", hfEngineAvailable),

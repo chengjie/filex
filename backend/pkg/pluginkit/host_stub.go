@@ -34,6 +34,7 @@ func hostSignInfo([]byte) []byte        { return nil }
 func hostCertIssue([]byte) []byte       { return nil }
 func hostSign([]byte) []byte            { return nil }
 func hostKeyDestroy([]byte) []byte      { return nil }
+func hostActivityList([]byte) []byte    { return nil }
 func hostDataGet([]byte) []byte         { return nil }
 func hostDataPut([]byte) []byte         { return nil }
 func hostDataDelete([]byte) []byte      { return nil }

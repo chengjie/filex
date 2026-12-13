@@ -18,7 +18,7 @@ import (
 
 // SurfaceNodeTypes is the v1 catalogue.
 var SurfaceNodeTypes = map[string]bool{
-	"text": true, "form": true, "steps": true, "list": true, "progress": true,
+	"filexnas-activity": true, "text": true, "form": true, "steps": true, "list": true, "progress": true,
 	"people-picker": true, "pin-input": true, "file-chooser": true, "pdf-fields": true,
 	"signature-pad": true, "preview": true, "divider": true, "row": true,
 }

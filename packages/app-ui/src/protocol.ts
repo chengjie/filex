@@ -37,6 +37,8 @@ export const PORT = 'filex:port';
 /** What the app may ask the host. Anything else is `unknown_method`. */
 export type Method =
   | 'session.get'
+  | 'ui.openPath'
+  | 'file.thumbnails'
   | 'file.read'
   | 'file.save'
   | 'file.saveAs'
@@ -72,6 +74,8 @@ export type Method =
 
 export const METHODS: readonly Method[] = [
   'session.get',
+  'ui.openPath',
+  'file.thumbnails',
   'file.read',
   'file.save',
   'file.saveAs',

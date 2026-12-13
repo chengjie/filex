@@ -23,6 +23,8 @@
  * is called in the sidebar, and where a queued job can be watched.
  */
 import { computed } from 'vue';
+import { FilePreview, useAppFilePreview } from '@/composables/useAppFilePreview';
+const { previewPath, closePreview, openFile } = useAppFilePreview();
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { PluginPageView, useFileApi } from '@brftech/filex-core';
@@ -94,10 +96,12 @@ const auth = useAuthStore();
         :section="section"
         :ops-href="queueHref"
         :mount-base="currentMountBase()"
+        :open-file="openFile"
         @section="onSection"
         @op="onQueued"
       />
     </div>
+    <FilePreview :overlay-path="previewPath" @close="closePreview" />
   </section>
 </template>
 

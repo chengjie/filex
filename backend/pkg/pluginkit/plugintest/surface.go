@@ -98,7 +98,7 @@ func (r Report) Report(t TB, strict bool) {
 // for. A type that is not here is drawn by nothing: the screen comes up
 // with a hole in it. Kept in step with the table in docs/PLUGIN-KIT.md.
 var NodeTypes = map[string]bool{
-	"text": true, "divider": true, "row": true, "form": true, "steps": true,
+	"filexnas-activity": true, "text": true, "divider": true, "row": true, "form": true, "steps": true,
 	"list": true, "progress": true, "people-picker": true, "pin-input": true,
 	"file-chooser": true, "preview": true, "pdf-fields": true, "signature-pad": true,
 }
@@ -122,7 +122,7 @@ var FieldTypes = map[string]bool{
 // wrong. Add the name here in the same change that adds it there.
 var Permissions = map[string]bool{
 	"files:read": true, "files:write": true, "files:lock": true, "sign": true,
-	"mail:send": true, "notify:send": true, "users:lookup": true,
+	"mail:send": true, "notify:send": true, "users:lookup": true, "activity:read": true,
 	"settings": true, "state": true, "public_pages": true, "schedule": true,
 	"data": true, "public_routes": true, "link_shortener": true,
 	"media:stream": true, "folders:look": true,

@@ -149,7 +149,7 @@ func sameEngineGrant(p Permission) Permission {
 var bare = map[Permission]bool{
 	PermFilesRead: true, PermFilesWrite: true, PermFilesLock: true, PermSign: true, PermMailSend: true,
 	PermNotifySend: true, PermUsersLookup: true, PermSettings: true, PermState: true,
-	PermPublicPages: true, PermSchedule: true,
+	PermPublicPages: true, PermSchedule: true, PermActivityRead: true,
 	PermData: true, PermPublicRoutes: true, PermLinkShortener: true, PermMediaStream: true, PermFoldersLook: true,
 	PermUI: true, PermUIEval: true, PermUIWasmEval: true, PermUIPackageFetch: true, PermUIDownload: true,
 	PermUIFramePackage: true, PermUIConnectBlob: true, PermUIPrint: true, PermUIMediaStream: true,
@@ -345,6 +345,8 @@ func (p Permission) Label(lang string) string {
 		return permText(lang, "users_lookup", nil)
 	case p == PermSettings:
 		return permText(lang, "settings", nil)
+	case p == PermActivityRead:
+		return permText(lang, "activity_read", nil)
 	case p == PermState:
 		return permText(lang, "state", nil)
 	case p == PermPublicPages:

@@ -19,6 +19,8 @@
  * admin panel's copy and the new-tab `page` view cannot drift apart.
  */
 import { computed } from 'vue';
+import { FilePreview, useAppFilePreview } from '@/composables/useAppFilePreview';
+const { previewPath, closePreview, openFile } = useAppFilePreview();
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft } from 'lucide-vue-next';
@@ -95,10 +97,12 @@ const auth = useAuthStore();
         :section="section"
         :ops-href="exploreHref"
         :mount-base="currentMountBase()"
+        :open-file="openFile"
         @section="onSection"
         @op="onQueued"
       />
     </div>
+    <FilePreview :overlay-path="previewPath" @close="closePreview" />
   </section>
 </template>
 
@@ -126,6 +130,7 @@ const auth = useAuthStore();
   overflow: hidden;
 }
 .app-screen:has(.fe-apppage__body--ui) > header { flex: none; }
+.app-screen:has(.fe-apppage__body--ui) > .editor-host { margin: 0; }
 .app-screen:has(.fe-apppage__body--ui) > .card {
   flex: 1;
   min-height: 0;

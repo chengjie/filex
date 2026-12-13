@@ -89,6 +89,10 @@ export interface ConnectOptions {
 
 export interface FilexApp {
   readonly session: Session;
+  /** Open through the host, retaining the interface; directories navigate. */
+  openPath(path: string, directory?: boolean): Promise<void>;
+  /** Authenticated previews for explicitly named files; no folder listing is exposed. */
+  thumbnails(paths: string[]): Promise<Array<{path: string; mime: string; bytes: ArrayBuffer}>>;
   /** The file at `index` (default the first) the interface was opened with. */
   open(index?: number): Promise<OpenedFile>;
   /**
@@ -429,6 +433,8 @@ function bridge(port: MessagePort, opts: ConnectOptions): FilexApp {
     copy(text) {
       return request<void>('clipboard.write', { text: String(text) });
     },
+    openPath(path: string, directory = false) { return request<void>('ui.openPath', { path, directory }); },
+    thumbnails(paths: string[]) { return request<Array<{path: string; mime: string; bytes: ArrayBuffer}>>('file.thumbnails', { paths }); },
     call<T>(method: string, params?: unknown) {
       return request<T>('engine.call', { method, params });
     },

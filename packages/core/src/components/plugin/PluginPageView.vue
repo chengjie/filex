@@ -71,6 +71,8 @@ const props = defineProps<{
    * is dropped, because a wrong address is worse than none.
    */
   mountBase?: string;
+  /** Optional native viewer for an own-interface ui.openPath request; surfaces keep their normal navigation. */
+  openFile?: (path: string) => void | Promise<void>;
   /**
    * The CHROME around the conversation; the conversation itself is the same
    * either way.
@@ -96,6 +98,13 @@ const props = defineProps<{
    */
   section?: string;
 }>();
+
+
+async function openUIPath(path: string, directory: boolean) {
+  if (!directory && props.openFile) { await props.openFile(path); return; }
+  const target = openTargetFor({path: directory && !path.endsWith('://') ? path.replace(/\/+$/, '') + '/' : path}, {plugin: props.plugin, base: props.mountBase});
+  if (target.href) window.location.assign(target.href);
+}
 
 const emit = defineEmits<{
   /** The server enqueued a job for this page; the raw ops row. */
@@ -434,6 +443,7 @@ const showsDocument = computed(() => {
     <component :is="bodyTag" v-if="uiRef" class="fe-apppage__body fe-apppage__body--ui">
       <AppFrame
         :api="api"
+        :open-path="openUIPath"
         :app="plugin"
         :version="uiRef.version"
         :view="view"
@@ -483,8 +493,10 @@ const showsDocument = computed(() => {
         :layout="embedded ? 'inline' : 'page'"
       />
 
+
+
       <div
-        v-else-if="state === 'queued'"
+        v-if="state === 'queued'"
         class="fe-apppage__state"
         data-testid="plugin-page-queued"
         :data-job="jobPhase"
@@ -513,7 +525,7 @@ const showsDocument = computed(() => {
         </div>
       </div>
 
-      <div v-else class="fe-apppage__state" data-testid="plugin-page-error">
+      <div v-else-if="state === 'error'" class="fe-apppage__state" data-testid="plugin-page-error">
         <h2 class="fe-apppage__state-title">{{ t('plugin.page_view.error_title') }}</h2>
         <p v-if="loadError" class="fe-surface__error">{{ loadError }}</p>
         <div class="fe-apppage__state-actions">
